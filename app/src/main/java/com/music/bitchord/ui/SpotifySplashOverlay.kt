@@ -1,0 +1,170 @@
+package com.music.bitchord.ui
+
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as colorLerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.music.bitchord.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Silky Mochy-Music `LaunchIntro.kt` flight with a single-layer crisp Spotify vector mark
+ * that smoothly interpolates its color from Spotify Green (#1ED760) -> Pure White (#FFFFFF)
+ * via `colorLerp` (zero double-alpha seam, razor-sharp soundwaves) as it lands pixel-for-pixel
+ * on Home's top-left white Spotify logo.
+ */
+private const val FlightMillis = 720
+private val MoveEasing = CubicBezierEasing(0.55f, 0f, 0.1f, 1f)
+private val ScaleEasing = CubicBezierEasing(0.45f, 0f, 0.1f, 1f)
+private const val BlurPeakPx = 6f
+private val SplashIconSize = 224.dp
+private val SpotifyGreen = Color(0xFF1ED760)
+
+@Composable
+fun SpotifySplashOverlay(
+    onPreloadStart: () -> Unit,
+    onRevealStart: () -> Unit,
+    onFinish: () -> Unit,
+) {
+    val flight = remember { Animatable(0f) }
+    var lockedTarget by remember { mutableStateOf<FloatArray?>(null) }
+
+    val blurCache = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (1..6).associateWith { r ->
+                AndroidRenderEffect
+                    .createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                    .asComposeRenderEffect()
+            }
+        } else {
+            emptyMap<Int, RenderEffect>()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        SpotifyModState.splashLanded.value = false
+        onPreloadStart()
+        withTimeoutOrNull(1_600L) {
+            snapshotFlow { SpotifyModState.homeLogoBounds.value != null }.first { it }
+        }
+        onRevealStart()
+        repeat(4) { withFrameNanos { } }
+        delay(140L)
+        lockedTarget = SpotifyModState.homeLogoBounds.value?.copyOf()
+        flight.animateTo(1f, tween(FlightMillis, easing = LinearEasing))
+        SpotifyModState.splashLanded.value = true
+        withFrameNanos { }
+        onFinish()
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val rootW = with(density) { maxWidth.toPx() }
+        val rootH = with(density) { maxHeight.toPx() }
+        val startSizePx = with(density) { SplashIconSize.toPx() }
+        val t = flight.value
+        val logoTint = colorLerp(SpotifyGreen, Color.White, smoothstep(0.14f, 0.84f, t))
+
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+                }
+                .drawBehind {
+                    val backdrop = 1f - smoothstep(0.18f, 0.72f, flight.value)
+                    if (backdrop > 0f) drawRect(Color.Black.copy(alpha = backdrop))
+                },
+        )
+
+        Image(
+            painter = painterResource(id = R.drawable.ic_spotify_mark),
+            contentDescription = "Spotify",
+            colorFilter = ColorFilter.tint(logoTint),
+            modifier = Modifier
+                .size(SplashIconSize)
+                .graphicsLayer {
+                    val startCenter = Offset(rootW / 2f, rootH / 2f)
+                    val target = lockedTarget ?: SpotifyModState.homeLogoBounds.value
+                    val endCenter: Offset
+                    val endSizePx: Float
+                    if (target != null && target.size == 4) {
+                        endSizePx = (target[2] - target[0]).coerceAtLeast(24f)
+                        endCenter = Offset((target[0] + target[2]) / 2f, (target[1] + target[3]) / 2f)
+                    } else {
+                        endSizePx = with(density) { 42.dp.toPx() }
+                        endCenter = Offset(with(density) { 39.dp.toPx() }, with(density) { 64.dp.toPx() })
+                    }
+
+                    val ratio = (endSizePx / startSizePx).coerceIn(0.05f, 1f)
+                    val currentScale = ratio.pow(ScaleEasing.transform(t))
+                    val currentCenter = lerp(startCenter, endCenter, MoveEasing.transform(t))
+
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    translationX = currentCenter.x - startSizePx / 2f
+                    translationY = currentCenter.y - startSizePx / 2f
+                    scaleX = currentScale
+                    scaleY = currentScale
+                    alpha = if (target == null) 1f - smoothstep(0.60f, 1f, t) else 1f
+
+                    if (blurCache.isNotEmpty()) {
+                        val b = (BlurPeakPx * bell((t - 0.04f) / 0.76f)).roundToInt()
+                        renderEffect = blurCache[b]
+                    }
+                },
+        )
+    }
+}
+
+private fun smoothstep(from: Float, to: Float, x: Float): Float {
+    val t = ((x - from) / (to - from)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+private fun bell(x: Float): Float {
+    if (x <= 0f || x >= 1f) return 0f
+    val s = sin(PI.toFloat() * x)
+    return s * s
+}
