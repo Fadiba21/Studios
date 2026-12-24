@@ -10,7 +10,9 @@ import org.json.JSONObject
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 
 data class LeaderboardEntry(
@@ -22,9 +24,10 @@ data class LeaderboardEntry(
 )
 
 /**
- * Tracks monthly active app open duration (Day 1 -> End of Month, WIB UTC+7),
- * syncs signed-in YouTube Music profile + total time to the STUDIOS website Time Leaderboard,
- * and exposes live leaderboard rankings for the Settings Scratch Card & Podium.
+ * Tracks monthly real listening duration (Day 1 -> End of Month, WIB UTC+7) while logged in
+ * and actively playing, syncs SHA-256 email-keyed profile + total time to the STUDIOS website
+ * Time Leaderboard (persisted in hidden repo folder .studios-data/leaderboard/), and exposes
+ * live leaderboard rankings for the Settings Scratch Card & Podium.
  */
 object TimeLeaderboardSync {
     private const val PREFS_NAME = "studios_leaderboard_prefs"
@@ -49,6 +52,21 @@ object TimeLeaderboardSync {
 
     @Volatile
     private var lastDisplayName: String = ""
+
+    /** Produces a stable, privacy-safe SHA-256 key from a normalized email so identity follows the email across display name changes without exposing plaintext emails. */
+    fun hashEmailKey(email: String): String {
+        val normalized = email.trim().lowercase(Locale.US)
+        if (normalized.isBlank()) return ""
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(normalized.toByteArray(Charsets.UTF_8))
+        val sb = StringBuilder(digest.size * 2)
+        for (b in digest) {
+            val v = b.toInt() and 0xFF
+            sb.append("0123456789abcdef"[v ushr 4])
+            sb.append("0123456789abcdef"[v and 0x0F])
+        }
+        return sb.toString()
+    }
 
     fun currentMonthKey(): String {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("GMT+07:00"))
@@ -134,9 +152,11 @@ object TimeLeaderboardSync {
         name: String,
         avatarUrl: String?,
         deltaSeconds: Long,
+        emailHash: String? = null,
     ) = withContext(Dispatchers.IO) {
-        if (accountId.isBlank() || name.isBlank()) return@withContext
-        lastAccountId = accountId
+        val resolvedKey = emailHash?.takeIf { it.isNotBlank() } ?: accountId
+        if (resolvedKey.isBlank() || name.isBlank()) return@withContext
+        lastAccountId = resolvedKey
         lastDisplayName = name
         val (monthKey, totalSeconds) = recordActiveSeconds(context, deltaSeconds)
         if (totalSeconds <= 0L) return@withContext
@@ -144,7 +164,10 @@ object TimeLeaderboardSync {
         runCatching {
             val payload = JSONObject().apply {
                 put("monthKey", monthKey)
-                put("accountId", accountId.take(128))
+                put("accountId", resolvedKey.take(128))
+                if (!emailHash.isNullOrBlank()) {
+                    put("emailHash", emailHash.take(128))
+                }
                 put("name", name.trim().take(60))
                 put("avatarUrl", avatarUrl.orEmpty().trim().take(512))
                 put("totalSeconds", totalSeconds)
@@ -181,6 +204,6 @@ object TimeLeaderboardSync {
                 conn.disconnect()
             }
         }
-        refreshLeaderboard(accountId, name)
+        refreshLeaderboard(resolvedKey, name)
     }
 }

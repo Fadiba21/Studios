@@ -394,9 +394,13 @@ fun SettingsScreen(
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
 
-    // Read here so the row can say "In a party · ABC123" rather than making
-    // somebody open the screen to find out whether they are still in one.
+    // Read here so the row can reflect live Auvalys Listen Together state,
+    // and DirectSourceStream stays aware of any active legacy party sync.
     val party by ListenTogether.state.collectAsStateWithLifecycle()
+    val auvalysRoom by com.auvalys.music.feature.live.AuvalysLiveClient.activeRoom.collectAsStateWithLifecycle()
+    val auvalysOnline by com.auvalys.music.feature.live.AuvalysLiveClient.onlineCount.collectAsStateWithLifecycle()
+    val auvalysConn by com.auvalys.music.feature.live.AuvalysLiveClient.connectionState.collectAsStateWithLifecycle()
+    val auvalysAccount by com.auvalys.music.feature.live.AuvalysLiveClient.account.collectAsStateWithLifecycle()
 
     // Filters the rows below — see [SettingsSearch]. Blank shows everything,
     // exactly as if the field weren't there.
@@ -586,9 +590,10 @@ fun SettingsScreen(
         }
         if (section == null) {
             var audioQualityExpanded by rememberSaveable { mutableStateOf(false) }
-            val setupCardName = remember(account?.name) {
-                com.music.bitchord.data.listentogether.ListenTogether.nickname()
-                    .ifBlank { account?.name.orEmpty().ifBlank { "Listener" } }
+            val setupCardName = remember(account?.name, auvalysAccount?.name) {
+                auvalysAccount?.name?.takeIf { it.isNotBlank() }
+                    ?: com.music.bitchord.data.listentogether.ListenTogether.nickname()
+                        .ifBlank { account?.name.orEmpty().ifBlank { "Listener" } }
             }
             AnimatedVisibility(
                 visible = !searching,
@@ -601,11 +606,15 @@ fun SettingsScreen(
                     onOpenRewrap = { com.music.bitchord.ui.SpotifyModState.showRewrapModal.value = true },
                 )
             }
-            if (searching) {
-                Spacer(Modifier.statusBarsPadding().height(56.dp))
-            } else {
-                Spacer(Modifier.height(10.dp))
-            }
+            val searchTopGap by androidx.compose.animation.core.animateDpAsState(
+                targetValue = if (searching) 56.dp else 10.dp,
+                animationSpec = tween(340, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)),
+                label = "settingsSearchGap",
+            )
+            Spacer(
+                modifier = (if (searching) Modifier.statusBarsPadding() else Modifier)
+                    .height(searchTopGap),
+            )
             // Single persistent Mochy SearchField — never unmounts while typing so focus/keyboard never drops!
             SettingsInlineSearchBar(
                 query = searchQuery,
@@ -673,14 +682,18 @@ fun SettingsScreen(
                 // five signed-in people, and being signed in is the whole of what
                 // the row needs before it will do anything.
                 val listenTogetherTitle = stringResource(R.string.listen_together)
-                row(listenTogetherTitle, "jam", "party", "sync", "friends") {
+                row(listenTogetherTitle, "jam", "party", "sync", "friends", "auvalys") {
+                    val room = auvalysRoom
+                    val subtitle = when {
+                        room != null -> "In room · ${room.code} (${room.members.size} listening)"
+                        auvalysConn == "ONLINE" && auvalysOnline > 0 -> "Studios Live · $auvalysOnline online"
+                        else -> "Studios Live"
+                    }
                     SettingsRow(
                         icon = SfIcons.Groups,
                         title = listenTogetherTitle,
-                        subtitle = party.code?.let {
-                            stringResource(R.string.listen_together_in_party, it)
-                        } ?: stringResource(R.string.listen_together_subtitle),
-                        badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
+                        subtitle = subtitle,
+                        badge = room?.members?.size?.takeIf { it > 1 }?.toString(),
                         onClick = onListenTogether,
                     )
                 }
@@ -781,9 +794,6 @@ fun SettingsScreen(
             // Authentic Mochy-Music Settings Layout (MochySettingsScreen.kt + SettingsRecommendations.kt)
             if (!searching) {
                 SettingsCategoryList(
-                    username = account?.name ?: "STUDIOS",
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
                     onOpen = onOpenSection,
                     onAccountScrobbling = onAccountScrobbling,
                     onListenTogether = onListenTogether,
@@ -792,8 +802,10 @@ fun SettingsScreen(
                     audioQualityContent = {
                         AnimatedVisibility(
                             visible = audioQualityExpanded,
-                            enter = expandVertically(tween(280)) + fadeIn(tween(240)),
-                            exit = shrinkVertically(tween(240)) + fadeOut(tween(180)),
+                            enter = expandVertically(tween(340, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))) +
+                                fadeIn(tween(260, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))),
+                            exit = shrinkVertically(tween(260, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))) +
+                                fadeOut(tween(180)),
                         ) {
                             Column(
                                 modifier = Modifier
@@ -803,6 +815,22 @@ fun SettingsScreen(
                                     .background(Color(0xFF242429)),
                             ) {
                                 SettingsRow(
+                                    icon = SfIcons.Wifi,
+                                    title = stringResource(R.string.on_wifi),
+                                    badge = stringResource(R.string.in_use).takeIf { metered == false },
+                                    value = wifiQuality.localizedLabel(),
+                                    onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_WIFI) },
+                                )
+                                RowDivider()
+                                SettingsRow(
+                                    icon = SfIcons.SignalCellularAlt,
+                                    title = stringResource(R.string.on_mobile_data),
+                                    badge = stringResource(R.string.in_use).takeIf { metered == true },
+                                    value = cellularQuality.localizedLabel(),
+                                    onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_CELLULAR) },
+                                )
+                                RowDivider()
+                                SettingsRow(
                                     icon = SfIcons.Extension,
                                     title = stringResource(R.string.source),
                                     subtitle = stringResource(R.string.sources_subtitle),
@@ -811,9 +839,8 @@ fun SettingsScreen(
                                 RowDivider()
                                 SettingsRow(
                                     icon = SfIcons.GraphicEq,
-                                    title = "Audio Lab Quality & FX",
-                                    subtitle = "Wi-Fi, Mobile Data, Dolby Atmos & Spatial",
-                                    value = wifiQuality.localizedLabel(),
+                                    title = "Audio Lab & FX",
+                                    subtitle = "EQ, Dolby Atmos & Spatial Audio",
                                     onClick = {
                                         com.music.bitchord.ui.SpotifyModState.audioLabStartPage.value = 3
                                         com.music.bitchord.ui.SpotifyModState.showAudioLabModal.value = true
@@ -832,6 +859,7 @@ fun SettingsScreen(
                 Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     MochyCategoryBubble(
                         title = "About",
+                        subtitle = "Studios v$version",
                         icon = Icons.Rounded.Info,
                         onClick = { SpotifyModOverlays.openAbout() },
                     )
@@ -1308,12 +1336,27 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(
-                                        text = styleOpt.label,
-                                        fontSize = 14.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (selected) Color.Black else Color.White,
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = styleOpt.label,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) Color.Black else Color.White,
+                                        )
+                                        Text(
+                                            text = if (styleOpt.isMochy) "STUDIOS" else "DEFAULT",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) Color.White else Color.White.copy(alpha = 0.78f),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(if (selected) Color.Black.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.12f))
+                                                .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                                        )
+                                    }
                                     Text(
                                         text = styleOpt.subtitle,
                                         fontSize = 12.sp,
@@ -2662,7 +2705,7 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("Spotify  •  v$version")
+                append("Studios  •  v$version")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2678,7 +2721,6 @@ fun SettingsScreen(
     val sectionTitleText = section?.let { stringResource(it.title) }
     if (sectionTitleText != null) {
         val p = mochyCollapse.coerceIn(0f, 1f)
-        val blurMid = (kotlin.math.sin(p * kotlin.math.PI.toFloat()) * 10f).dp
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -2696,7 +2738,6 @@ fun SettingsScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .then(if (blurMid > 0.3.dp) Modifier.blur(blurMid) else Modifier)
                     .graphicsLayer {
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                         val sc = androidx.compose.ui.util.lerp(1f, 0.64f, p)
@@ -3849,9 +3890,6 @@ private val MochyIconBgColor = Color(0xFF333338)
 
 @Composable
 private fun SettingsCategoryList(
-    username: String,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
     onOpen: (SettingsCategory) -> Unit,
     onAccountScrobbling: () -> Unit,
     onListenTogether: () -> Unit,
@@ -3867,14 +3905,12 @@ private fun SettingsCategoryList(
         onOpen(cat)
     }
 
-
-
-
     AnimatedContent(
         targetState = isGridView,
         transitionSpec = {
-            (fadeIn(tween(220)) + scaleIn(initialScale = 0.97f, animationSpec = spring(0.84f, 380f))) togetherWith
-                (fadeOut(tween(140)) + scaleOut(targetScale = 0.97f, animationSpec = tween(140)))
+            val ease = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+            (fadeIn(tween(340, easing = ease)) + scaleIn(initialScale = 0.96f, animationSpec = tween(380, easing = ease))) togetherWith
+                (fadeOut(tween(200, easing = ease)) + scaleOut(targetScale = 0.97f, animationSpec = tween(220, easing = ease)))
         },
         label = "mochySettingsLayoutSwitch",
     ) { gridMode ->
@@ -3920,15 +3956,7 @@ private fun SettingsCategoryList(
                         modifier = Modifier.fillMaxWidth(),
                         artwork = { MochyCardArtworkWave(Color(0xFF4A3D5C)) },
                     )
-                    AnimatedVisibility(
-                        visible = audioQualityExpanded,
-                        enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 360f)) + fadeIn(tween(200)),
-                        exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
-                    ) {
-                        Box(modifier = Modifier.padding(vertical = 4.dp)) {
-                            audioQualityContent()
-                        }
-                    }
+                    audioQualityContent()
                 }
 
                 // Section 2: Behaviour & Looks
@@ -4066,12 +4094,17 @@ private fun SettingsCategoryList(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(top = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 MochyCategoryBubble(
                     title = stringResource(R.string.account_integrations),
                     icon = SfIcons.Person,
                     onClick = onAccountScrobbling,
+                )
+                MochyCategoryBubble(
+                    title = stringResource(R.string.listen_together),
+                    icon = SfIcons.AutoAwesome,
+                    onClick = onListenTogether,
                 )
                 Column(modifier = Modifier.fillMaxWidth()) {
                     MochyCategoryBubble(
@@ -4417,15 +4450,28 @@ private fun MochyCategoryBubble(
     icon: ImageVector,
     onClick: () -> Unit,
     selected: Boolean = false,
+    subtitle: String? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scaleState = animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
+        label = "mochyBubbleScale",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .heightIn(min = 64.dp)
+            .graphicsLayer {
+                val s = scaleState.value
+                scaleX = s
+                scaleY = s
+            }
             .clip(RoundedCornerShape(22.dp))
             .background(if (selected) Color(0xFF3A3A3E) else MochyBubbleColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -4434,7 +4480,7 @@ private fun MochyCategoryBubble(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(MochyIconBgColor),
                 contentAlignment = Alignment.Center,
@@ -4447,13 +4493,31 @@ private fun MochyCategoryBubble(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.5.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF9A9AA0),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.32f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -10,7 +11,23 @@ export interface LeaderboardEntry {
   updatedAt: number;
 }
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const MAX_ENTRIES = 20;
+const GITHUB_REPO = process.env.GITHUB_LEADERBOARD_REPO || "Fadiba21/Studios";
+const GITHUB_BRANCH = process.env.GITHUB_LEADERBOARD_BRANCH || "main";
+const GITHUB_DATA_DIR = ".studios-data/leaderboard";
+
+function normalizeAccountKey(raw: string): string {
+  const cleaned = raw.trim();
+  if (!cleaned) return "";
+  // Defensive guard: never store plaintext emails in a public GitHub repository
+  if (cleaned.includes("@")) {
+    return crypto.createHash("sha256").update(cleaned.toLowerCase()).digest("hex");
+  }
+  return cleaned.slice(0, 128);
+}
 
 function getSessionInfo(now = new Date()) {
   // Anchor monthly session to Asia/Jakarta (WIB, UTC+7) so resets happen cleanly on the 1st at 00:00 WIB
@@ -84,6 +101,91 @@ function persistLocalMap(monthKey: string, map: Map<string, LeaderboardEntry>) {
   }
 }
 
+function githubApiUrl(monthKey: string): string {
+  return `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DATA_DIR}/${monthKey}.json`;
+}
+
+function githubHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+    "User-Agent": "Studios-Leaderboard-API",
+  };
+}
+
+function sanitizeEntries(raw: unknown): LeaderboardEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: LeaderboardEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Partial<LeaderboardEntry>;
+    const accountId = normalizeAccountKey(String(obj.accountId ?? ""));
+    const name = String(obj.name ?? "").trim().slice(0, 60);
+    const avatarUrl = String(obj.avatarUrl ?? "").trim().slice(0, 512);
+    const totalSeconds = Math.max(0, Math.min(2_678_400, Math.floor(Number(obj.totalSeconds ?? 0))));
+    const updatedAt = Number(obj.updatedAt ?? Date.now()) || Date.now();
+    if (accountId && name && totalSeconds > 0) {
+      clean.push({ accountId, name, avatarUrl, totalSeconds, updatedAt });
+    }
+  }
+  return clean;
+}
+
+async function githubGetEntries(
+  monthKey: string,
+): Promise<{ entries: LeaderboardEntry[]; sha: string | null } | null> {
+  const token = process.env.GITHUB_LEADERBOARD_TOKEN;
+  if (!token) return null;
+  try {
+    const res = await fetch(`${githubApiUrl(monthKey)}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, {
+      headers: githubHeaders(token),
+      cache: "no-store",
+    });
+    if (res.status === 404) {
+      return { entries: [], sha: null };
+    }
+    if (!res.ok) return null;
+    const data = (await res.json()) as { content?: string; sha?: string };
+    if (!data.content) return { entries: [], sha: data.sha ?? null };
+    const decoded = Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf-8");
+    return {
+      entries: sanitizeEntries(JSON.parse(decoded)),
+      sha: data.sha ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function githubSaveEntries(
+  monthKey: string,
+  entries: LeaderboardEntry[],
+  sha: string | null,
+): Promise<"ok" | "conflict" | "error"> {
+  const token = process.env.GITHUB_LEADERBOARD_TOKEN;
+  if (!token) return "error";
+  try {
+    const payload: Record<string, unknown> = {
+      message: `chore(leaderboard): sync ${monthKey}`,
+      content: Buffer.from(JSON.stringify(entries, null, 2), "utf-8").toString("base64"),
+      branch: GITHUB_BRANCH,
+    };
+    if (sha) payload.sha = sha;
+    const res = await fetch(githubApiUrl(monthKey), {
+      method: "PUT",
+      headers: githubHeaders(token),
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return "ok";
+    if (res.status === 409) return "conflict";
+    return "error";
+  } catch {
+    return "error";
+  }
+}
+
 async function kvGetEntries(monthKey: string): Promise<LeaderboardEntry[] | null> {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -96,8 +198,7 @@ async function kvGetEntries(monthKey: string): Promise<LeaderboardEntry[] | null
     if (!res.ok) return null;
     const data = (await res.json()) as { result?: string | null };
     if (!data.result) return [];
-    const parsed = JSON.parse(data.result);
-    return Array.isArray(parsed) ? parsed : [];
+    return sanitizeEntries(JSON.parse(data.result));
   } catch {
     return null;
   }
@@ -138,13 +239,21 @@ export async function OPTIONS() {
 
 export async function GET() {
   const session = getSessionInfo();
-  const kvEntries = await kvGetEntries(session.monthKey);
+  const ghResult = await githubGetEntries(session.monthKey);
   let entries: LeaderboardEntry[];
+  let storage = "local";
 
-  if (kvEntries !== null) {
-    entries = kvEntries;
+  if (ghResult !== null) {
+    entries = ghResult.entries;
+    storage = "github";
   } else {
-    entries = Array.from(loadLocalMap(session.monthKey).values());
+    const kvEntries = await kvGetEntries(session.monthKey);
+    if (kvEntries !== null) {
+      entries = kvEntries;
+      storage = "kv";
+    } else {
+      entries = Array.from(loadLocalMap(session.monthKey).values());
+    }
   }
 
   const sorted = entries
@@ -155,6 +264,7 @@ export async function GET() {
   return NextResponse.json(
     {
       ...session,
+      storage,
       totalParticipants: entries.length,
       entries: sorted,
     },
@@ -164,10 +274,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<LeaderboardEntry> & { monthKey?: string };
+    const body = (await req.json()) as Partial<LeaderboardEntry> & {
+      monthKey?: string;
+      emailHash?: string;
+    };
     const session = getSessionInfo();
 
-    const accountId = String(body.accountId ?? "").trim().slice(0, 128);
+    const rawKey = String(body.emailHash ?? body.accountId ?? "").trim();
+    const accountId = normalizeAccountKey(rawKey);
     const name = String(body.name ?? "").trim().slice(0, 60);
     const avatarUrl = String(body.avatarUrl ?? "").trim().slice(0, 512);
     const totalSeconds = Math.max(0, Math.min(2_678_400, Math.floor(Number(body.totalSeconds ?? 0))));
@@ -185,6 +299,47 @@ export async function POST(req: NextRequest) {
         { ok: true, resetRequired: true, monthKey: session.monthKey },
         { headers: corsHeaders() },
       );
+    }
+
+    // Prefer hidden GitHub folder persistence with optimistic concurrency retry on 409
+    if (process.env.GITHUB_LEADERBOARD_TOKEN) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const ghState = await githubGetEntries(session.monthKey);
+        if (ghState === null) break;
+        const map = new Map<string, LeaderboardEntry>();
+        for (const item of ghState.entries) {
+          map.set(item.accountId, item);
+        }
+        const prev = map.get(accountId);
+        const mergedSeconds = prev ? Math.max(prev.totalSeconds, totalSeconds) : totalSeconds;
+        map.set(accountId, {
+          accountId,
+          name,
+          avatarUrl: avatarUrl || prev?.avatarUrl || "",
+          totalSeconds: mergedSeconds,
+          updatedAt: Date.now(),
+        });
+        const sortedAll = Array.from(map.values())
+          .sort((a, b) => b.totalSeconds - a.totalSeconds)
+          .slice(0, 100);
+        const status = await githubSaveEntries(session.monthKey, sortedAll, ghState.sha);
+        if (status === "ok") {
+          memoryStore.set(session.monthKey, map);
+          persistLocalMap(session.monthKey, map);
+          const rank = sortedAll.findIndex((e) => e.accountId === accountId) + 1;
+          return NextResponse.json(
+            {
+              ok: true,
+              storage: "github",
+              monthKey: session.monthKey,
+              rank,
+              totalSeconds: mergedSeconds,
+            },
+            { headers: corsHeaders() },
+          );
+        }
+        if (status !== "conflict") break;
+      }
     }
 
     const kvEntries = await kvGetEntries(session.monthKey);
@@ -223,6 +378,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        storage: kvEntries !== null ? "kv" : "local",
         monthKey: session.monthKey,
         rank,
         totalSeconds: mergedSeconds,
