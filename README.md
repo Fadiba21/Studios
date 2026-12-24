@@ -9,7 +9,7 @@
 **An audiophile, Liquid Glass Android music client powered by Media3, a 24-unit native Rust DSP & binary core (`libstudios_rust.so`), synchronized Listen Together rooms, and expressive motion design.**
 
 [![Website](https://img.shields.io/badge/Website-fyrostudios.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fyrostudios.vercel.app)
-[![Release](https://img.shields.io/badge/Release-2.6.0-1ED760?style=for-the-badge)](https://github.com/Fadiba21/Studios/releases/tag/v2.6.0)
+[![Release](https://img.shields.io/badge/Release-2.6.1-1ED760?style=for-the-badge)](https://github.com/Fadiba21/Studios/releases/tag/v2.6.1)
 [![Build APK](https://img.shields.io/github/actions/workflow/status/Fadiba21/Studios/build.yml?branch=main&style=for-the-badge&label=APK%20Build)](https://github.com/Fadiba21/Studios/actions/workflows/build.yml)
 [![Check CI](https://img.shields.io/github/actions/workflow/status/Fadiba21/Studios/check.yml?branch=main&style=for-the-badge&label=CI%20Check)](https://github.com/Fadiba21/Studios/actions/workflows/check.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(12%2B%20Rec.)-1ED760?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
@@ -20,7 +20,7 @@
 
 <br />
 
-[Official Website](https://fyrostudios.vercel.app) · [Download Latest APK (v2.6.0)](https://github.com/Fadiba21/Studios/releases/latest) · [Release Notes](docs/releases/RELEASE_NOTES_2.6.0.md) · [Report a Bug](https://github.com/Fadiba21/Studios/issues/new?template=bug_report.yml) · [Request a Feature](https://github.com/Fadiba21/Studios/issues/new?template=feature_request.yml)
+[Official Website](https://fyrostudios.vercel.app) · [Download Latest APK (v2.6.1)](https://github.com/Fadiba21/Studios/releases/latest) · [Release Notes](docs/releases/RELEASE_NOTES_2.6.1.md) · [Report a Bug](https://github.com/Fadiba21/Studios/issues/new?template=bug_report.yml) · [Request a Feature](https://github.com/Fadiba21/Studios/issues/new?template=feature_request.yml)
 
 </div>
 
@@ -30,21 +30,21 @@
 
 Grab the latest signed **64-bit (`arm64-v8a`)** APK directly from **[GitHub Releases](https://github.com/Fadiba21/Studios/releases/latest)** or via the **[Official Website](https://fyrostudios.vercel.app)**:
 
-- **Asset:** `SpotifyBitChord-2.6.0_arm64-v8a.apk`
+- **Asset:** `SpotifyBitChord-2.6.1_arm64-v8a.apk`
 - **Minimum Android:** Android 8.0+ (`minSdk 26`; Android 12+ recommended for hardware `RenderEffect` Liquid Glass)
 - **Alignment & Signing:** 16KB ELF/ZIP page-aligned, APK Signature Scheme v2 + v3
 
 ---
 
-## What's New in v2.6.0
+## What's New in v2.6.1
 
-See [docs/releases/RELEASE_NOTES_2.6.0.md](docs/releases/RELEASE_NOTES_2.6.0.md) for the full changelog (archived notes for [v2.1.0](docs/releases/RELEASE_NOTES_2.1.0.md), [v2.2.0](docs/releases/RELEASE_NOTES_2.2.0.md), [v2.3.0](docs/releases/RELEASE_NOTES_2.3.0.md), [v2.4.0](docs/releases/RELEASE_NOTES_2.4.0.md), and [v2.5.0](docs/releases/RELEASE_NOTES_2.5.0.md)):
+See [docs/releases/RELEASE_NOTES_2.6.1.md](docs/releases/RELEASE_NOTES_2.6.1.md) for the full changelog (archived notes for [v2.1.0](docs/releases/RELEASE_NOTES_2.1.0.md), [v2.2.0](docs/releases/RELEASE_NOTES_2.2.0.md), [v2.3.0](docs/releases/RELEASE_NOTES_2.3.0.md), [v2.4.0](docs/releases/RELEASE_NOTES_2.4.0.md), [v2.5.0](docs/releases/RELEASE_NOTES_2.5.0.md), and [v2.6.0](docs/releases/RELEASE_NOTES_2.6.0.md)):
 
-- **Time Leaderboard Sync**: Monthly active listening time tracked in-app (WIB) and synced with the website leaderboard.
-- **Floating Lyrics Pill & Player Styles**: New floating pill overlay with a dedicated lyrics service controller, plus a player styles overlay for the Now Playing screen.
-- **Recap Scratch Card & Poster/Share Updates**: New Mochy recap scratch card, refreshed poster panels/rendering, share branding, image saving, and video maker.
-- **Browser Sign-In & Onboarding Refresh**: New in-app browser sign-in sheet and a lighter onboarding flow (bundled onboarding video/audio removed).
-- **Playback, Sources & UI Polish**: Updates across PlaybackService, addon sources/auth, downloads/FLAC tagging, Discord RPC, settings, home/explore/library/mixes, and Liquid Glass components.
+- **Player Styles & Depth-of-Field Lyrics**: 5 curated styles (`Original`, `Turntable`, `iPod`, `Bedside`, `Poster`) with quantized `DECAL` blur, progressive active-line sweep, glow halo, interlude dots, and smooth transitions.
+- **Bedside Landscape & Seamless Blur Blend**: Auto-landscape mode with full-screen artwork and low-res Rust-blurred feathered split background.
+- **Scrubbing & Gesture Fixes**: `PointerEventPass.Initial` scrubbing across `Poster`, `Turntable`, `Bedside`, and `iPod` without gesture conflicts.
+- **Liquid Glass 3-Dots Menu**: Zero-idle-cost `SnapshotBackdrop` popover matching the `Original` player material, plus inactive style culling and staged selector preload.
+- **Studios Rebrand & GitHub Time Leaderboard**: Updated visible UI branding to `Studios` and switched Time Leaderboard to playing-only logged-in duration keyed by SHA-256 email hash in `.studios-data/leaderboard/`.
 
 ---
 

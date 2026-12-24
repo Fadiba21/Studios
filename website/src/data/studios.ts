@@ -47,17 +47,18 @@ export const SCREENSHOTS: ScreenshotItem[] = [
 
 export const FALLBACK_RELEASES: ReleaseInfo[] = [
   {
-    tag: "v2.6.0",
-    name: "Studios v2.6.0",
-    publishedAt: "2026-12-14T05:14:04Z",
-    apkName: "SpotifyBitChord-2.6.0_arm64-v8a.apk",
-    apkSizeMB: "87.95 MB",
-    downloadUrl: "https://github.com/Fadiba21/Studios/releases/download/v2.6.0/SpotifyBitChord-2.6.0_arm64-v8a.apk",
-    htmlUrl: "https://github.com/Fadiba21/Studios/releases/tag/v2.6.0",
+    tag: "v2.6.1",
+    name: "Studios v2.6.1",
+    publishedAt: "2026-12-24T12:35:00Z",
+    apkName: "SpotifyBitChord-2.6.1_arm64-v8a.apk",
+    apkSizeMB: "75.84 MB",
+    downloadUrl: "https://github.com/Fadiba21/Studios/releases/download/v2.6.1/SpotifyBitChord-2.6.1_arm64-v8a.apk",
+    htmlUrl: "https://github.com/Fadiba21/Studios/releases/tag/v2.6.1",
     notes: [
-      "24-unit native Rust core (libstudios_rust.so) with 16KB ELF alignment",
-      "Media3 32-bit float playback, Mochy Audio Lab DSP, and USB DAC bit-perfect mode",
-      "Liquid Glass RenderEffect UI, Xiaomi Hyper Island live lyrics, and Listen Together rooms",
+      "Mochy player styles overhaul (Original, Turntable, iPod, Bedside, Poster) with live selector previews & inactive culling",
+      "Depth-of-field blurred progressive lyrics, Bedside auto-landscape with feathered low-res blur blend",
+      "PointerEventPass.Initial scrubbing fixes, Liquid Glass SnapshotBackdrop 3-dots menu & Studios rebrand",
+      "Email-hashed GitHub-backed Time Leaderboard (playing-only while signed in)",
     ],
   },
 ];
