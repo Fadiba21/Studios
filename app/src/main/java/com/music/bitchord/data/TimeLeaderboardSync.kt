@@ -90,6 +90,15 @@ object TimeLeaderboardSync {
         return nowMonth to updated
     }
 
+    fun loadLocalSeconds(context: Context): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val nowMonth = currentMonthKey()
+        val storedMonth = prefs.getString(KEY_MONTH, null)
+        val secs = if (storedMonth == nowMonth) prefs.getLong(KEY_SECONDS, 0L) else 0L
+        _myTotalSeconds.value = secs
+        return secs
+    }
+
     fun formatDurationShort(totalSeconds: Long): String {
         val s = totalSeconds.coerceAtLeast(0L)
         val hrs = s / 3600L
@@ -138,7 +147,7 @@ object TimeLeaderboardSync {
                         (targetAcc.isNotBlank() && entry.accountId.equals(targetAcc, ignoreCase = true)) ||
                             (targetName.isNotBlank() && entry.name.equals(targetName, ignoreCase = true))
                     }
-                    _myRank.value = matched?.rank ?: if (parsed.isEmpty() && _myTotalSeconds.value > 0L) 1 else null
+                    _myRank.value = matched?.rank
                 }
             } finally {
                 conn.disconnect()

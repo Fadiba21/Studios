@@ -475,7 +475,7 @@ export default function StudiosHomePage() {
             </div>
             <div className="hero-stage">
               <div className="hero-phone-main">
-                <div className="phone-chassis"><div className="phone-screen"><img src="/assets/ss_now_playing.jpg" alt="STUDIOS Now Playing" /></div></div>
+                <div className="phone-chassis"><div className="phone-screen"><img src="/assets/ss_now_playing.jpg?v=263" alt="STUDIOS Now Playing" /></div></div>
               </div>
             </div>
           </div>
@@ -521,7 +521,7 @@ export default function StudiosHomePage() {
             <div className="reel-copy reveal-blur">
               <span className="eyebrow"><span className="eyebrow-dot" />03 / Live APK Capture</span>
               <h2 className="reel-heading">Recorded straight from <span className="serif-accent">STUDIOS.</span></h2>
-              <p className="reel-desc">Real on-device screen recording showing Listen Together live rooms and Liquid Glass UI Sandbox HUD popups.</p>
+              <p className="reel-desc">Real on-device screen recordings showing the Lock Screen Player with live synced lyrics, Bedside landscape split blur, Poster style, and Styles selector.</p>
               <button
                 type="button"
                 className="btn-secondary"
@@ -538,10 +538,30 @@ export default function StudiosHomePage() {
             </div>
             <div className="reel-phone-wrap">
               <div className="phone-chassis"><div className="phone-screen">
-                <video ref={demoRef} muted={demoMuted} loop playsInline preload="auto" poster="/assets/ss_listen_together.jpg">
-                  <source src="/assets/studios-live-demo.mp4" type="video/mp4" />
+                <video ref={demoRef} muted={demoMuted} loop playsInline autoPlay preload="metadata" poster="/assets/ss_lock_screen.jpg?v=263">
+                  <source src="/assets/studios-live-demo.mp4?v=263" type="video/mp4" />
                 </video>
               </div></div>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 20, marginTop: 40, maxWidth: 1120, marginLeft: "auto", marginRight: "auto", alignItems: "start" }}>
+            <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 20, overflow: "hidden", padding: 12 }}>
+              <video muted loop playsInline autoPlay controls preload="metadata" poster="/assets/ss_bedside.jpg?v=263" style={{ width: "100%", borderRadius: 14, display: "block", background: "#000" }}>
+                <source src="/assets/bedside-demo.mp4?v=263" type="video/mp4" />
+              </video>
+              <p className="reel-desc" style={{ marginTop: 10, fontSize: 13 }}>Bedside Landscape · Split blur &amp; live lyrics</p>
+            </div>
+            <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 20, overflow: "hidden", padding: 12 }}>
+              <video muted loop playsInline autoPlay controls preload="metadata" poster="/assets/ss_poster_style.jpg?v=263" style={{ width: "100%", borderRadius: 14, maxHeight: 420, objectFit: "contain", display: "block", background: "#000" }}>
+                <source src="/assets/poster-demo.mp4?v=263" type="video/mp4" />
+              </video>
+              <p className="reel-desc" style={{ marginTop: 10, fontSize: 13 }}>Poster Style · Live spectrum &amp; progressive lyrics</p>
+            </div>
+            <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 20, overflow: "hidden", padding: 12 }}>
+              <video muted loop playsInline autoPlay controls preload="metadata" poster="/assets/ss_styles_selector.jpg?v=263" style={{ width: "100%", borderRadius: 14, maxHeight: 420, objectFit: "contain", display: "block", background: "#000" }}>
+                <source src="/assets/styles-demo.mp4?v=263" type="video/mp4" />
+              </video>
+              <p className="reel-desc" style={{ marginTop: 10, fontSize: 13 }}>Styles Selector · Live scaled previews</p>
             </div>
           </div>
         </section>

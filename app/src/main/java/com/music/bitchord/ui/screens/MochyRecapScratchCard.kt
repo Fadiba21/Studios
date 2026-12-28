@@ -665,7 +665,7 @@ private fun MochyIdCardFront(
                         color = Color(0xFF8A8A8A),
                     )
                     Text(
-                        text = if (leaderboardRank != null) "#$leaderboardRank Time Leaderboard" else "#1 Time Leaderboard",
+                        text = if (leaderboardRank != null) "#$leaderboardRank Time Leaderboard" else "Time Leaderboard",
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = (unit.value * 8.6f).sp,

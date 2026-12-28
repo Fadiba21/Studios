@@ -122,11 +122,12 @@ function sanitizeEntries(raw: unknown): LeaderboardEntry[] {
     if (!item || typeof item !== "object") continue;
     const obj = item as Partial<LeaderboardEntry>;
     const accountId = normalizeAccountKey(String(obj.accountId ?? ""));
+    if (!accountId || accountId.startsWith("__diag_")) continue;
     const name = String(obj.name ?? "").trim().slice(0, 60);
     const avatarUrl = String(obj.avatarUrl ?? "").trim().slice(0, 512);
     const totalSeconds = Math.max(0, Math.min(2_678_400, Math.floor(Number(obj.totalSeconds ?? 0))));
     const updatedAt = Number(obj.updatedAt ?? Date.now()) || Date.now();
-    if (accountId && name && totalSeconds > 0) {
+    if (name && totalSeconds > 0) {
       clean.push({ accountId, name, avatarUrl, totalSeconds, updatedAt });
     }
   }
@@ -135,8 +136,8 @@ function sanitizeEntries(raw: unknown): LeaderboardEntry[] {
 
 async function githubGetEntries(
   monthKey: string,
-): Promise<{ entries: LeaderboardEntry[]; sha: string | null } | null> {
-  const token = process.env.GITHUB_LEADERBOARD_TOKEN;
+): Promise<{ entries: LeaderboardEntry[]; sha: string | null; status: number } | null> {
+  const token = process.env.GITHUB_LEADERBOARD_TOKEN?.trim();
   if (!token) return null;
   try {
     const res = await fetch(`${githubApiUrl(monthKey)}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, {
@@ -144,17 +145,22 @@ async function githubGetEntries(
       cache: "no-store",
     });
     if (res.status === 404) {
-      return { entries: [], sha: null };
+      return { entries: [], sha: null, status: 404 };
     }
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error("[leaderboard] github GET failed:", res.status);
+      return null;
+    }
     const data = (await res.json()) as { content?: string; sha?: string };
-    if (!data.content) return { entries: [], sha: data.sha ?? null };
+    if (!data.content) return { entries: [], sha: data.sha ?? null, status: res.status };
     const decoded = Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf-8");
     return {
       entries: sanitizeEntries(JSON.parse(decoded)),
       sha: data.sha ?? null,
+      status: res.status,
     };
-  } catch {
+  } catch (err) {
+    console.error("[leaderboard] github GET error:", err instanceof Error ? err.message : "unknown");
     return null;
   }
 }
@@ -163,9 +169,9 @@ async function githubSaveEntries(
   monthKey: string,
   entries: LeaderboardEntry[],
   sha: string | null,
-): Promise<"ok" | "conflict" | "error"> {
-  const token = process.env.GITHUB_LEADERBOARD_TOKEN;
-  if (!token) return "error";
+): Promise<{ result: "ok" | "conflict" | "error"; status: number }> {
+  const token = process.env.GITHUB_LEADERBOARD_TOKEN?.trim();
+  if (!token) return { result: "error", status: 0 };
   try {
     const payload: Record<string, unknown> = {
       message: `chore(leaderboard): sync ${monthKey}`,
@@ -178,11 +184,14 @@ async function githubSaveEntries(
       headers: githubHeaders(token),
       body: JSON.stringify(payload),
     });
-    if (res.ok) return "ok";
-    if (res.status === 409) return "conflict";
-    return "error";
-  } catch {
-    return "error";
+    if (res.ok) return { result: "ok", status: res.status };
+    if (res.status === 409) return { result: "conflict", status: 409 };
+    const errText = await res.text().catch(() => "");
+    console.error("[leaderboard] github PUT failed:", res.status, errText.slice(0, 200));
+    return { result: "error", status: res.status };
+  } catch (err) {
+    console.error("[leaderboard] github PUT error:", err instanceof Error ? err.message : "unknown");
+    return { result: "error", status: -1 };
   }
 }
 
@@ -240,23 +249,37 @@ export async function OPTIONS() {
 export async function GET() {
   const session = getSessionInfo();
   const ghResult = await githubGetEntries(session.monthKey);
-  let entries: LeaderboardEntry[];
-  let storage = "local";
+  const kvEntries = await kvGetEntries(session.monthKey);
+  const localEntries = sanitizeEntries(Array.from(loadLocalMap(session.monthKey).values()));
 
-  if (ghResult !== null) {
-    entries = ghResult.entries;
-    storage = "github";
-  } else {
-    const kvEntries = await kvGetEntries(session.monthKey);
-    if (kvEntries !== null) {
-      entries = kvEntries;
-      storage = "kv";
-    } else {
-      entries = Array.from(loadLocalMap(session.monthKey).values());
+  // Merge available sources keeping highest totalSeconds per accountId so warm-instance
+  // fallbacks are never hidden while a GitHub token permission issue is being fixed.
+  const merged = new Map<string, LeaderboardEntry>();
+  for (const list of [localEntries, kvEntries ?? [], ghResult?.entries ?? []]) {
+    for (const item of list) {
+      if (!item || !item.accountId || item.accountId.startsWith("__diag_")) continue;
+      const prev = merged.get(item.accountId);
+      if (!prev || item.totalSeconds > prev.totalSeconds || item.updatedAt > prev.updatedAt) {
+        merged.set(item.accountId, {
+          ...item,
+          totalSeconds: prev ? Math.max(prev.totalSeconds, item.totalSeconds) : item.totalSeconds,
+          avatarUrl: item.avatarUrl || prev?.avatarUrl || "",
+        });
+      }
     }
   }
 
-  const sorted = entries
+  let storage = "local";
+  if (ghResult && ghResult.entries.length > 0) {
+    storage = "github";
+  } else if (kvEntries && kvEntries.length > 0) {
+    storage = "kv";
+  } else if (ghResult !== null) {
+    storage = "github";
+  }
+
+  const allEntries = Array.from(merged.values());
+  const sorted = allEntries
     .filter((e) => e && e.totalSeconds > 0 && e.name)
     .sort((a, b) => b.totalSeconds - a.totalSeconds)
     .slice(0, MAX_ENTRIES);
@@ -265,7 +288,7 @@ export async function GET() {
     {
       ...session,
       storage,
-      totalParticipants: entries.length,
+      totalParticipants: allEntries.length,
       entries: sorted,
     },
     { headers: corsHeaders() },
@@ -301,11 +324,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const isDiag = accountId.startsWith("__diag_");
+    let ghWriteStatus: number | undefined;
+
     // Prefer hidden GitHub folder persistence with optimistic concurrency retry on 409
-    if (process.env.GITHUB_LEADERBOARD_TOKEN) {
+    if (process.env.GITHUB_LEADERBOARD_TOKEN?.trim() && !isDiag) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const ghState = await githubGetEntries(session.monthKey);
-        if (ghState === null) break;
+        if (ghState === null) {
+          ghWriteStatus = -2;
+          break;
+        }
         const map = new Map<string, LeaderboardEntry>();
         for (const item of ghState.entries) {
           map.set(item.accountId, item);
@@ -322,8 +351,9 @@ export async function POST(req: NextRequest) {
         const sortedAll = Array.from(map.values())
           .sort((a, b) => b.totalSeconds - a.totalSeconds)
           .slice(0, 100);
-        const status = await githubSaveEntries(session.monthKey, sortedAll, ghState.sha);
-        if (status === "ok") {
+        const save = await githubSaveEntries(session.monthKey, sortedAll, ghState.sha);
+        ghWriteStatus = save.status;
+        if (save.result === "ok") {
           memoryStore.set(session.monthKey, map);
           persistLocalMap(session.monthKey, map);
           const rank = sortedAll.findIndex((e) => e.accountId === accountId) + 1;
@@ -338,19 +368,33 @@ export async function POST(req: NextRequest) {
             { headers: corsHeaders() },
           );
         }
-        if (status !== "conflict") break;
+        if (save.result !== "conflict") break;
       }
+    } else if (isDiag && process.env.GITHUB_LEADERBOARD_TOKEN?.trim()) {
+      // Read-only probe for diagnostics without polluting GitHub
+      const probe = await githubGetEntries(session.monthKey);
+      ghWriteStatus = probe ? probe.status : -2;
+      return NextResponse.json(
+        {
+          ok: true,
+          storage: "diag",
+          ghConfigured: true,
+          ghReadStatus: ghWriteStatus,
+          monthKey: session.monthKey,
+        },
+        { headers: corsHeaders() },
+      );
     }
 
     const kvEntries = await kvGetEntries(session.monthKey);
     const map = new Map<string, LeaderboardEntry>();
     if (kvEntries !== null) {
       for (const item of kvEntries) {
-        if (item && item.accountId) map.set(item.accountId, item);
+        if (item && item.accountId && !item.accountId.startsWith("__diag_")) map.set(item.accountId, item);
       }
     } else {
       for (const [k, v] of loadLocalMap(session.monthKey).entries()) {
-        map.set(k, v);
+        if (!k.startsWith("__diag_")) map.set(k, v);
       }
     }
 
@@ -379,6 +423,7 @@ export async function POST(req: NextRequest) {
       {
         ok: true,
         storage: kvEntries !== null ? "kv" : "local",
+        ...(ghWriteStatus !== undefined ? { ghWriteStatus } : {}),
         monthKey: session.monthKey,
         rank,
         totalSeconds: mergedSeconds,

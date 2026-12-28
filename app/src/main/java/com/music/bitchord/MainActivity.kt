@@ -1357,14 +1357,22 @@ private fun BitChordApp(
         com.music.bitchord.data.listentogether.ListenTogether.nickname()
             .ifBlank { account?.name.orEmpty() },
     )
-    // Monthly Time Leaderboard sync: ONLY counts real playback time while logged in, keyed by SHA-256 of normalized email
-    LaunchedEffect(signedIn, googleAccounts, activeAccountId, account?.email) {
+    // Monthly Time Leaderboard sync: ONLY counts real playback time while logged in, keyed by SHA-256 of normalized email (or accountId fallback when InnerTube omits email)
+    LaunchedEffect(signedIn, googleAccounts, activeAccountId, account?.email, account?.name) {
         if (!signedIn) return@LaunchedEffect
         val activeAcc = googleAccounts.firstOrNull { it.accountId == activeAccountId } ?: googleAccounts.firstOrNull()
-        val rawEmail = activeAcc?.email?.takeIf { it.isNotBlank() } ?: account?.email.orEmpty()
-        if (rawEmail.isBlank()) return@LaunchedEffect
-        val emailKey = com.music.bitchord.data.TimeLeaderboardSync.hashEmailKey(rawEmail)
+        val rawIdentity = activeAcc?.email?.takeIf { it.isNotBlank() }
+            ?: account?.email?.takeIf { it.isNotBlank() }
+            ?: activeAcc?.accountId?.takeIf { it.isNotBlank() }
+            ?: account?.name.orEmpty()
+        if (rawIdentity.isBlank()) return@LaunchedEffect
+        val emailKey = com.music.bitchord.data.TimeLeaderboardSync.hashEmailKey(rawIdentity)
         if (emailKey.isBlank()) return@LaunchedEffect
+        com.music.bitchord.data.TimeLeaderboardSync.loadLocalSeconds(context)
+        com.music.bitchord.data.TimeLeaderboardSync.refreshLeaderboard(
+            accountId = emailKey,
+            displayName = leaderboardDisplayName.value,
+        )
         var pendingSeconds = 0L
         var syncedOnce = false
         while (true) {

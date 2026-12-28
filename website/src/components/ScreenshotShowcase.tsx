@@ -145,8 +145,8 @@ export function ScreenshotShowcase() {
     return () => io.disconnect();
   }, []);
 
-  const indexShots = [0, 1, 2, 3, 4, 5, 8, 9, 11, 12].map((id) => SCREENSHOTS[id]);
-  const filmstrip = [...SCREENSHOTS.slice(3), ...SCREENSHOTS.slice(3)];
+  const indexShots = [0, 1, 2, 3, 4, 5, 6, 7, 8, 14, 17, 19].map((id) => SCREENSHOTS[id]).filter(Boolean);
+  const filmstrip = [...SCREENSHOTS.slice(2), ...SCREENSHOTS.slice(2)];
   const safeIndex = ((cfIndex % SCREENSHOTS.length) + SCREENSHOTS.length) % SCREENSHOTS.length;
   const activeShot = SCREENSHOTS[safeIndex];
   const activeLightbox = lightboxIdx !== null ? SCREENSHOTS[(lightboxIdx + SCREENSHOTS.length) % SCREENSHOTS.length] : null;
@@ -188,7 +188,7 @@ export function ScreenshotShowcase() {
           </h2>
         </div>
         <p className="reel-desc">
-          Tap any dot &amp; title below to inspect inline, glide through the reel, or swipe all 13 screens directly in the center-highlight carousel.
+          Tap any dot &amp; title below to inspect inline, glide through the reel, or swipe all {SCREENSHOTS.length} screens directly in the center-highlight carousel.
         </p>
       </div>
 
@@ -244,7 +244,7 @@ export function ScreenshotShowcase() {
       {/* Layer 2: Lightweight GPU Auto-Gliding Filmstrip */}
       <div className="filmstrip-shell" id="filmstripShell">
         <div className="filmstrip-header">
-          <span className="filmstrip-kicker"><span className="filmstrip-dot" />Auto-Gliding Reel · 10 More Views</span>
+          <span className="filmstrip-kicker"><span className="filmstrip-dot" />Auto-Gliding Reel · {SCREENSHOTS.length - 2} More Views</span>
           <span className="filmstrip-hint">Hover to pause · Click any screen to zoom</span>
         </div>
         <div className="filmstrip-track">

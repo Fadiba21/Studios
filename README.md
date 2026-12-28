@@ -51,16 +51,24 @@ Compact highlights (full notes: [RELEASE_NOTES_2.6.2.md](docs/releases/RELEASE_N
 <div align="center">
 <table>
   <tr>
-    <td align="center" width="50%"><img src="screenshots/home.jpg" alt="Home and Liquid Glass" width="100%" /><br /><sub><b>Home &amp; Liquid Glass</b></sub></td>
-    <td align="center" width="50%"><img src="screenshots/player.jpg" alt="Original Media Player" width="100%" /><br /><sub><b>Original Media Player</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/home.jpg?v=263" alt="Home and Liquid Glass" width="100%" /><br /><sub><b>Home &amp; Liquid Glass</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/player.jpg?v=263" alt="Original Media Player" width="100%" /><br /><sub><b>Original Media Player</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="screenshots/lyrics.jpg" alt="Live Synced Lyrics" width="100%" /><br /><sub><b>Live Synced Lyrics</b></sub></td>
-    <td align="center" width="50%"><img src="screenshots/styles.jpg" alt="Player Styles Selector" width="100%" /><br /><sub><b>Styles Selector (Poster)</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/lockscreen.jpg?v=263" alt="Lock Screen Player" width="100%" /><br /><sub><b>Lock Screen Player</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/lockscreen_lyrics.jpg?v=263" alt="Lock Screen Live Lyrics" width="100%" /><br /><sub><b>Lock Screen Live Lyrics</b></sub></td>
   </tr>
   <tr>
+    <td align="center" width="50%"><img src="screenshots/lyrics.jpg?v=263" alt="Live Synced Lyrics" width="100%" /><br /><sub><b>Live Synced Lyrics</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/poster.jpg?v=263" alt="Poster Player Style" width="100%" /><br /><sub><b>Poster Player Style</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="screenshots/styles.jpg?v=263" alt="Player Styles Selector" width="100%" /><br /><sub><b>Styles Selector</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/listen_together.jpg?v=263" alt="Listen Together Hub" width="100%" /><br /><sub><b>Listen Together Hub</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="screenshots/settings.jpg?v=263" alt="Settings Bento Grid" width="100%" /><br /><sub><b>Settings &amp; Member Card</b></sub></td>
     <td align="center" width="50%"><img src="screenshots/chords.jpg" alt="Real-Time Chords" width="100%" /><br /><sub><b>Real-Time Chords</b></sub></td>
-    <td align="center" width="50%"><img src="screenshots/settings.jpg" alt="Settings Bento Grid" width="100%" /><br /><sub><b>Settings &amp; Member Card</b></sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="screenshots/hyper_island.jpg" alt="Hyper Island Lyrics" width="100%" /><br /><sub><b>Hyper Island Lyrics</b></sub></td>
@@ -70,7 +78,7 @@ Compact highlights (full notes: [RELEASE_NOTES_2.6.2.md](docs/releases/RELEASE_N
 
 <br />
 
-<img src="screenshots/bedside.jpg" alt="Bedside Landscape Mode" width="100%" />
+<img src="screenshots/bedside.jpg?v=263" alt="Bedside Landscape Mode" width="100%" />
 <sub><b>Bedside Landscape Mode · Split Blur &amp; Synced Lyrics</b></sub>
 </div>
 
