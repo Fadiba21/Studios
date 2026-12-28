@@ -48,7 +48,6 @@ import kotlin.math.abs
  * - Long-press opens STUDIOS
  */
 object SpotifyFloatingLyricsManager {
-    @Volatile private var mochyOverlay: MochyFloatingPillOverlay? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bgExecutor = Executors.newSingleThreadExecutor()
     private val lineInterpolator = DecelerateInterpolator(2.1f)
@@ -546,19 +545,6 @@ object SpotifyFloatingLyricsManager {
         }
     }
 
-    private fun showMochyComposePill(context: Context) {
-        if (mochyOverlay != null) return
-        val appCtx = context.applicationContext
-        val overlay = MochyFloatingPillOverlay(
-            context = appCtx,
-            onPlayPause = { onPlayPauseCallback?.invoke() ?: sendMediaKey(appCtx, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
-            onNext = { sendMediaKey(appCtx, android.view.KeyEvent.KEYCODE_MEDIA_NEXT) },
-            onPrevious = { sendMediaKey(appCtx, android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
-        )
-        mochyOverlay = overlay
-        overlay.show()
-    }
-
     private fun sendMediaKey(context: Context, keyCode: Int) {
         runCatching {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -569,8 +555,7 @@ object SpotifyFloatingLyricsManager {
 
     fun hide() {
         mainHandler.post {
-            mochyOverlay?.hide()
-            mochyOverlay = null
+            FloatingLyricsServiceController.stop()
             mainHandler.removeCallbacks(autoCollapseRunnable)
             val view = rootFrame ?: return@post
             runCatching { windowManager?.removeView(view) }

@@ -47,18 +47,18 @@ export const SCREENSHOTS: ScreenshotItem[] = [
 
 export const FALLBACK_RELEASES: ReleaseInfo[] = [
   {
-    tag: "v2.6.1",
-    name: "Studios v2.6.1",
-    publishedAt: "2026-12-24T12:35:00Z",
-    apkName: "SpotifyBitChord-2.6.1_arm64-v8a.apk",
-    apkSizeMB: "75.84 MB",
-    downloadUrl: "https://github.com/Fadiba21/Studios/releases/download/v2.6.1/SpotifyBitChord-2.6.1_arm64-v8a.apk",
-    htmlUrl: "https://github.com/Fadiba21/Studios/releases/tag/v2.6.1",
+    tag: "v2.6.2",
+    name: "Studios v2.6.2",
+    publishedAt: "2026-12-28T03:20:00Z",
+    apkName: "SpotifyBitChord-2.6.2_arm64-v8a.apk",
+    apkSizeMB: "76.2 MB",
+    downloadUrl: "https://github.com/Fadiba21/Studios/releases/download/v2.6.2/SpotifyBitChord-2.6.2_arm64-v8a.apk",
+    htmlUrl: "https://github.com/Fadiba21/Studios/releases/tag/v2.6.2",
     notes: [
-      "Mochy player styles overhaul (Original, Turntable, iPod, Bedside, Poster) with live selector previews & inactive culling",
-      "Depth-of-field blurred progressive lyrics, Bedside auto-landscape with feathered low-res blur blend",
-      "PointerEventPass.Initial scrubbing fixes, Liquid Glass SnapshotBackdrop 3-dots menu & Studios rebrand",
-      "Email-hashed GitHub-backed Time Leaderboard (playing-only while signed in)",
+      "Dynamic Liquid Glass 1-line lyrics pill: adapts to dots/short/long lyrics and auto-hides on pause or inside player",
+      "60fps smooth floating lyrics with Original-style feathered sweep and vocal-synced horizontal scroll",
+      "Karaoke Rust DSP port (26 units), Liquid Glass 3-dots Karaoke menu, and half-song-then-full preloading",
+      "Turntable swipe crash fix, Bento Settings morphs, Lock Screen player, single-dot Listen Together, and EN/ID polish",
     ],
   },
 ];

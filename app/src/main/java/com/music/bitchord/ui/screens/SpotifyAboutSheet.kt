@@ -194,7 +194,7 @@ fun SpotifyAboutOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "About",
+                    text = com.music.bitchord.ui.trUi("About", "Tentang"),
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -206,7 +206,12 @@ fun SpotifyAboutOverlay(
                         .clickable { dismissSmooth() }
                         .padding(horizontal = 15.dp, vertical = 7.dp),
                 ) {
-                    Text("Close", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.90f))
+                    Text(
+                        com.music.bitchord.ui.trUi("Close", "Tutup"),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.90f),
+                    )
                 }
             }
 

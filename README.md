@@ -2,25 +2,18 @@
 
 <img src="Banner.png" alt="Studios Banner" width="100%" />
 
-<br />
-
 # Studios
 
-**An audiophile, Liquid Glass Android music client powered by Media3, a 24-unit native Rust DSP & binary core (`libstudios_rust.so`), synchronized Listen Together rooms, and expressive motion design.**
+**Liquid Glass Android music client powered by Media3, a 26-unit native Rust core (`libstudios_rust.so`), expressive player styles, real-time karaoke DSP, and synced Listen Together rooms.**
 
-[![Website](https://img.shields.io/badge/Website-fyrostudios.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fyrostudios.vercel.app)
-[![Release](https://img.shields.io/badge/Release-2.6.1-1ED760?style=for-the-badge)](https://github.com/Fadiba21/Studios/releases/tag/v2.6.1)
-[![Build APK](https://img.shields.io/github/actions/workflow/status/Fadiba21/Studios/build.yml?branch=main&style=for-the-badge&label=APK%20Build)](https://github.com/Fadiba21/Studios/actions/workflows/build.yml)
-[![Check CI](https://img.shields.io/github/actions/workflow/status/Fadiba21/Studios/check.yml?branch=main&style=for-the-badge&label=CI%20Check)](https://github.com/Fadiba21/Studios/actions/workflows/check.yml)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20(12%2B%20Rec.)-1ED760?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Rust Core](https://img.shields.io/badge/Rust%20Native-24%20Units-CE422B?style=for-the-badge&logo=rust&logoColor=white)](#native-rust-core-libstudios_rustso)
-[![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-fyrostudios.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://fyrostudios.vercel.app)
+[![Release](https://img.shields.io/badge/Release-2.6.2-1ED760?style=flat-square)](https://github.com/Fadiba21/Studios/releases/tag/v2.6.2)
+[![APK Build](https://img.shields.io/github/actions/workflow/status/Fadiba21/Studios/build.yml?branch=main&style=flat-square&label=APK%20Build)](https://github.com/Fadiba21/Studios/actions/workflows/build.yml)
+[![Rust](https://img.shields.io/badge/Rust%20Core-26%20Units-CE422B?style=flat-square&logo=rust&logoColor=white)](#native-rust-core-libstudios_rustso)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(12%2B%20Rec.)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
 
-<br />
-
-[Official Website](https://fyrostudios.vercel.app) · [Download Latest APK (v2.6.1)](https://github.com/Fadiba21/Studios/releases/latest) · [Release Notes](docs/releases/RELEASE_NOTES_2.6.1.md) · [Report a Bug](https://github.com/Fadiba21/Studios/issues/new?template=bug_report.yml) · [Request a Feature](https://github.com/Fadiba21/Studios/issues/new?template=feature_request.yml)
+[Website](https://fyrostudios.vercel.app) · [Download v2.6.2](https://github.com/Fadiba21/Studios/releases/latest) · [Release Notes](docs/releases/RELEASE_NOTES_2.6.2.md) · [Report Bug](https://github.com/Fadiba21/Studios/issues/new?template=bug_report.yml)
 
 </div>
 
@@ -28,74 +21,84 @@
 
 ## Download
 
-Grab the latest signed **64-bit (`arm64-v8a`)** APK directly from **[GitHub Releases](https://github.com/Fadiba21/Studios/releases/latest)** or via the **[Official Website](https://fyrostudios.vercel.app)**:
+Get the signed **64-bit (`arm64-v8a`)** APK from **[GitHub Releases](https://github.com/Fadiba21/Studios/releases/latest)** or the **[Official Website](https://fyrostudios.vercel.app)**.
 
-- **Asset:** `SpotifyBitChord-2.6.1_arm64-v8a.apk`
-- **Minimum Android:** Android 8.0+ (`minSdk 26`; Android 12+ recommended for hardware `RenderEffect` Liquid Glass)
-- **Alignment & Signing:** 16KB ELF/ZIP page-aligned, APK Signature Scheme v2 + v3
+| Item | Details |
+|---|---|
+| **Asset** | `SpotifyBitChord-2.6.2_arm64-v8a.apk` |
+| **Android** | Android 8.0+ (`minSdk 26`; **Android 12+** recommended for `RenderEffect` Liquid Glass) |
+| **Architecture** | `arm64-v8a`, 16KB ELF/ZIP page-aligned, APK Signature v2 + v3 |
 
 ---
 
-## What's New in v2.6.1
+## What's New in v2.6.2
 
-See [docs/releases/RELEASE_NOTES_2.6.1.md](docs/releases/RELEASE_NOTES_2.6.1.md) for the full changelog (archived notes for [v2.1.0](docs/releases/RELEASE_NOTES_2.1.0.md), [v2.2.0](docs/releases/RELEASE_NOTES_2.2.0.md), [v2.3.0](docs/releases/RELEASE_NOTES_2.3.0.md), [v2.4.0](docs/releases/RELEASE_NOTES_2.4.0.md), [v2.5.0](docs/releases/RELEASE_NOTES_2.5.0.md), and [v2.6.0](docs/releases/RELEASE_NOTES_2.6.0.md)):
+Compact highlights (full notes: [RELEASE_NOTES_2.6.2.md](docs/releases/RELEASE_NOTES_2.6.2.md)):
 
-- **Player Styles & Depth-of-Field Lyrics**: 5 curated styles (`Original`, `Turntable`, `iPod`, `Bedside`, `Poster`) with quantized `DECAL` blur, progressive active-line sweep, glow halo, interlude dots, and smooth transitions.
-- **Bedside Landscape & Seamless Blur Blend**: Auto-landscape mode with full-screen artwork and low-res Rust-blurred feathered split background.
-- **Scrubbing & Gesture Fixes**: `PointerEventPass.Initial` scrubbing across `Poster`, `Turntable`, `Bedside`, and `iPod` without gesture conflicts.
-- **Liquid Glass 3-Dots Menu**: Zero-idle-cost `SnapshotBackdrop` popover matching the `Original` player material, plus inactive style culling and staged selector preload.
-- **Studios Rebrand & GitHub Time Leaderboard**: Updated visible UI branding to `Studios` and switched Time Leaderboard to playing-only logged-in duration keyed by SHA-256 email hash in `.studios-data/leaderboard/`.
+- **Dynamic Liquid Glass Lyrics Pill**: Adapts width from instrumental dots (`64dp`) to short/long lyrics (`76–218dp`) with smooth scrolling, punch-hole animation, and auto-hide on pause or inside the player.
+- **Smooth Floating Lyrics**: 60fps interpolated progress with Original-style feathered word sweep and vocal-synced horizontal scrolling.
+- **Karaoke Rust DSP & Preload**: Ported STFT/mask/ISTFT DSP to Rust (`libstudios_rust.so`, 26 units), added Karaoke to alternate Liquid Glass 3-dot menus, fixed model preparation, and added half-song-then-full preload.
+- **Turntable, Bedside & Selector Polish**: Fixed Turntable preview swipe crashes, smoothed Bedside landscape blur transitions and controls, and culled inactive styles/backdrops.
+- **Settings, Lock Screen & Localization**: Mochy Bento Grid Settings with shared-element morphs, Lock Screen Player with live lyrics, clean single-dot Listening Together hub (Auvalys / BitChord / Custom), and full English & Indonesian support.
+- **Stability & Speed**: Fixed `PlaybackService` startup NPE crash, removed legacy `CrashGuard`, and culled off-screen Liquid Glass layers.
 
 ---
 
 ## Screenshots
 
+*Optimized in a 2-column layout for crisp viewing on both mobile and desktop.*
+
 <div align="center">
 <table>
   <tr>
-    <td align="center"><img src="screenshots/home.jpg" alt="Home" width="185" /><br /><sub><b>Home &amp; Liquid Glass</b></sub></td>
-    <td align="center"><img src="screenshots/player.jpg" alt="Media Player" width="185" /><br /><sub><b>Media Player</b></sub></td>
-    <td align="center"><img src="screenshots/lyrics.jpg" alt="Synced Lyrics" width="185" /><br /><sub><b>Live Synced Lyrics</b></sub></td>
-    <td align="center"><img src="screenshots/chords.jpg" alt="Live Chords" width="185" /><br /><sub><b>Real-Time Chords</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/home.jpg" alt="Home and Liquid Glass" width="100%" /><br /><sub><b>Home &amp; Liquid Glass</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/player.jpg" alt="Original Media Player" width="100%" /><br /><sub><b>Original Media Player</b></sub></td>
   </tr>
-</table>
-<table>
   <tr>
-    <td align="center"><img src="screenshots/hyper_island.jpg" alt="Hyper Island" width="215" /><br /><sub><b>Hyper Island Lyrics</b></sub></td>
-    <td align="center"><img src="screenshots/replay.jpg" alt="Replay" width="215" /><br /><sub><b>Replay &amp; Listening Stats</b></sub></td>
-    <td align="center"><img src="screenshots/settings.jpg" alt="Settings" width="215" /><br /><sub><b>Customization &amp; DSP</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/lyrics.jpg" alt="Live Synced Lyrics" width="100%" /><br /><sub><b>Live Synced Lyrics</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/styles.jpg" alt="Player Styles Selector" width="100%" /><br /><sub><b>Styles Selector (Poster)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="screenshots/chords.jpg" alt="Real-Time Chords" width="100%" /><br /><sub><b>Real-Time Chords</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/settings.jpg" alt="Settings Bento Grid" width="100%" /><br /><sub><b>Settings &amp; Member Card</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="screenshots/hyper_island.jpg" alt="Hyper Island Lyrics" width="100%" /><br /><sub><b>Hyper Island Lyrics</b></sub></td>
+    <td align="center" width="50%"><img src="screenshots/replay.jpg" alt="Replay and Listening Stats" width="100%" /><br /><sub><b>Replay &amp; Stats</b></sub></td>
   </tr>
 </table>
+
+<br />
+
+<img src="screenshots/bedside.jpg" alt="Bedside Landscape Mode" width="100%" />
+<sub><b>Bedside Landscape Mode · Split Blur &amp; Synced Lyrics</b></sub>
 </div>
 
 ---
 
 ## Key Features
 
-### Interface & Motion
-- **Liquid Glass Navigation & Morphing Player**: Hardware-accelerated `RenderEffect` floating navigation bar, bottom Liquid Glass search bar, and fluid Mini Player-to-Media Player morph transitions.
-- **Dynamic Platform Style Switcher**: Switch app identity on the fly between **Studios**, **Spotify**, **SoundCloud**, and **Apple Music** — dynamically updating launcher icons, brand marks, and accent palettes.
-- **Optional UI Style V2 (Mochy)**: Toggle between the classic monochrome interface and a Mochy-inspired frosted V2 layout for Hero Cards and Listen Together rooms in *Settings → Appearance*.
-- **Cinematic First-Install Onboarding**: Fullscreen video intro with direct Google / YouTube Music sign-in and a seamless cross-screen blur transition into Home.
+### Interface & Player Styles
+- **5 Curated Player Styles**: `Original`, `Turntable`, `iPod`, `Bedside` (auto-landscape), and `Poster` — with live scaled previews and inactive style culling.
+- **Liquid Glass & Motion**: Hardware `RenderEffect` navigation bar, bottom search bar, dynamic 1-line punch-hole lyrics pill, and smooth Mini Player morphing.
+- **Bento Settings & Lock Screen Player**: Mochy-inspired Bento Grid with shared-element card transitions, plus a dedicated Lock Screen Player with live synced lyrics.
+- **Dynamic Identity & Languages**: Switch between **Studios**, **Spotify**, **SoundCloud**, and **Apple Music** identities, with full **English** and **Indonesian** localization.
 
-### Audio Engine & DSP
-- **Mochy Audio Lab**: Real-time on-device DSP suite featuring 1-tap FX presets, **8D Binaural Audio**, **Spatial Sound** (BS2B Headphone Crossfeed & Brown-Duda HRTF 3D Speakers / Surround fold-down), **Studio Reverb**, and **Loudness & Peak Limiter**.
-- **Audiophile Playback Pipeline**: 32-bit float audio processing, gapless playback, equal-power crossfade, 10-band SVF/biquad parametric EQ, SACD/DSD playback, and USB DAC bit-perfect support powered by AndroidX Media3 / ExoPlayer.
+### Audio Engine, Karaoke & Rust Core
+- **Mochy Audio Lab**: On-device EQ, 8D Binaural Audio, Spatial Sound (BS2B & HRTF), Studio Reverb, Loudness, and Peak Limiter.
+- **Karaoke Stem Separation**: Real-time vocal/instrumental control powered by ONNX models (`SCNet 4-Stem` + `open-unmix`) with Rust STFT/mask/ISTFT DSP and smart preloading.
+- **Audiophile Pipeline**: 32-bit float processing, gapless playback, equal-power crossfade, SACD/DSD support, and USB DAC bit-perfect mode via Media3 / ExoPlayer.
 
 ### Native Rust Core (`libstudios_rust.so`)
-- **24 Bit-Exact Verified Units** (`rust/studios-dsp-rs`, `arm64-v8a`, 16KB ELF page-aligned) bridged via `StudiosRustBridge` with transparent runtime fallback to Kotlin:
-  - **Audio & DSP**: `ColourStage`, `PeakLimiter`, `MochyParametricEqProcessor`, `EightDAudioProcessor`, `LoudnessAudioProcessor`, `ReverbAudioProcessor`, `MochySpatialAudioProcessor`, `EqualizerProcessor`, `LoudnessProcessor`, `SpatialAudioProcessor`, `TransitionFilterProcessor`, `MixWaveform`, `VersionAudioAligner`.
-  - **Analysis & Containers**: `FeatureExtractor`, `BeatTracker`, `ChordRecognizer` (Viterbi), `DstFrameCrc`, `Mp4Sidx`, `EmbeddedLyrics`, `WebmTagger`, `BucketMath.hash`.
-  - **Poster & Graphics**: `BackdropBlurTransformation` / `Gfx.blurInPlace`, `Effects.GradeMap.apply`, `EnhanceFilter` (Lee denoise + Catmull-Rom 4-tap upscale).
+- **26 Units** (`rust/studios-dsp-rs`, `arm64-v8a`, 16KB ELF page-aligned) bridged via `StudiosRustBridge`:
+  - **DSP & Audio**: `ColourStage`, `PeakLimiter`, `MochyParametricEqProcessor`, `EightDAudioProcessor`, `LoudnessAudioProcessor`, `ReverbAudioProcessor`, `MochySpatialAudioProcessor`, `EqualizerProcessor`, `LoudnessProcessor`, `SpatialAudioProcessor`, `TransitionFilterProcessor`, `MixWaveform`, `VersionAudioAligner`, `LiveAudioSpectrum`, `KaraokeDsp`.
+  - **Analysis & Containers**: `FeatureExtractor`, `BeatTracker`, `ChordRecognizer`, `DstFrameCrc`, `Mp4Sidx`, `EmbeddedLyrics`, `WebmTagger`, `BucketMath`.
+  - **Graphics**: `BackdropBlur`, `PosterGrade`, `EnhanceFilter`.
 
-### Live Lyrics, Chords & System Integrations
-- **On-Device Real-Time Chord Detection**: Zero-network local DSP chord recognition synced directly to live lyrics with progressive active-chord tracking.
-- **Xiaomi Hyper Island & System HUDs**: Background live lyrics inside Xiaomi Hyper Island alongside iOS 26 / macOS-inspired punch-hole Volume, Bluetooth, and Update notification pills.
-- **Playlist Poster Studio & Replay**: Generate shareable aesthetic posters and explore Weekly, Monthly, Yearly, and Lifetime Replay listening recaps.
-
-### Social & Listen Together
-- **Auvalys Live Listening Rooms**: Create or join real-time synced rooms with bidirectional queue sync (up to 20 tracks across Spotify, Tidal, Qobuz, Addon, and YouTube), song suggestions, QR/code sharing, and live room + global chat with message replies.
-- **Full Host Controls**: Dedicated Room Settings (public/private visibility, playback control mode, song suggestions toggle, global chat invites), member moderation (transfer host / remove member), and Guest Mode or Google profile sync.
+### Lyrics, Chords & Listen Together
+- **Real-Time Chords & Floating Lyrics**: Local DSP chord recognition synced to lyrics, 60fps floating lyrics bubble, and Xiaomi Hyper Island live lyrics.
+- **Listen Together Hub**: Connect via **Auvalys Live**, **BitChord**, or a **Custom Server** with synced playback, room queues, song suggestions, and global/room chat.
+- **Poster Studio & Time Leaderboard**: Shareable posters, monthly/yearly Replay recaps, and email-hashed GitHub-backed listening leaderboard.
 
 ---
 
@@ -103,22 +106,13 @@ See [docs/releases/RELEASE_NOTES_2.6.1.md](docs/releases/RELEASE_NOTES_2.6.1.md)
 
 | Path | Purpose |
 |---|---|
-| [`app/`](app) | Main Android phone application (Kotlin, Jetpack Compose, Media3, C++/JNI) |
-| [`rust/studios-dsp-rs/`](rust/studios-dsp-rs) | 24-unit native Rust DSP, audio analysis, poster, and binary container core (`libstudios_rust.so`) |
-| [`website/`](website) | Official Next.js landing site & Poster Studio deployed at [fyrostudios.vercel.app](https://fyrostudios.vercel.app) |
-| [`backend/`](backend) | Go WebSocket party server for Listen Together rooms |
-| [`shared/`](shared) & [`sharedUi/`](sharedUi) | Kotlin Multiplatform shared domain & Compose UI modules |
-| [`wearos/`](wearos) | Companion Wear OS app bundled inside the phone APK |
-| [`tv/`](tv) | Companion Android TV module |
-| [`web/`](web) | Companion web player & browser extension workspace |
-| [`docs/`](docs) | Architecture notes, lyrics translation spec, and archived release notes |
-
----
-
-## Requirements
-
-- **Android 8.0+** (`minSdk 26`; **Android 12+ / API 31+** recommended for full hardware `RenderEffect` Liquid Glass)
-- **Architecture**: `arm64-v8a` (16KB page-aligned ELF & APK, v2 + v3 signed)
+| [`app/`](app) | Android phone app (Kotlin, Jetpack Compose, Media3, JNI) |
+| [`rust/studios-dsp-rs/`](rust/studios-dsp-rs) | 26-unit native Rust DSP, Karaoke, Spectrum, analysis & container core |
+| [`website/`](website) | Official Next.js website & Poster Studio ([fyrostudios.vercel.app](https://fyrostudios.vercel.app)) |
+| [`backend/`](backend) | Go WebSocket server for Listen Together rooms |
+| [`shared/`](shared) & [`sharedUi/`](sharedUi) | KMP shared domain & Compose UI modules |
+| [`wearos/`](wearos) & [`tv/`](tv) | Wear OS & Android TV companion modules |
+| [`docs/`](docs) | Specs, guides, and release notes |
 
 ---
 
@@ -130,18 +124,12 @@ cd Studios
 ./gradlew :app:assembleProdRelease -x lintVitalProdRelease
 ```
 
-Prebuilt `libstudios_rust.so` (`arm64-v8a`) is bundled under `app/src/main/jniLibs/arm64-v8a/` (source in [`rust/studios-dsp-rs/`](rust/studios-dsp-rs)). The release APK is generated at `app/build/outputs/apk/prod/release/`.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [MAINTAINERS.md](MAINTAINERS.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [ADDITIONAL.md](ADDITIONAL.md) for development setup, test commands, and documentation links.
+Prebuilt `libstudios_rust.so` (`arm64-v8a`) is included under `app/src/main/jniLibs/arm64-v8a/`. See [CONTRIBUTING.md](CONTRIBUTING.md), [MAINTAINERS.md](MAINTAINERS.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for guidelines.
 
 ---
 
-## Credits & Acknowledgements
+## Credits & License
 
-Built on the **BitChord** engine ([@kushagrasinghx](https://github.com/kushagrasinghx)), inspired by and integrating **Auvalys**, **Mochy Music**, and **Auris**.
+Built on **BitChord** ([@kushagrasinghx](https://github.com/kushagrasinghx)), inspired by **Auvalys**, **Mochy Music**, and **Auris**. Listen Together cross-play is powered by **Auvalys**.
 
-The **Listen Together** server is powered by **Auvalys**, allowing cross-play between **Studios** and **Auvalys**.
-
-## License
-
-Licensed under the **GNU General Public License v3.0 (GPLv3)** — see [LICENSE](LICENSE) for details.
+Licensed under **[GPLv3](LICENSE)**.
