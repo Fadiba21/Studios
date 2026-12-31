@@ -1768,6 +1768,237 @@ fun SettingsScreen(
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+            AnimatedVisibility(
+                visible = theme == ThemeMode.MATERIAL,
+                enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(240)),
+                exit = shrinkVertically(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(180)),
+            ) {
+                val m3Scheme = MaterialTheme.colorScheme
+                val useDynamic by AppSettings.materialUseDynamic.collectAsStateWithLifecycle()
+                val accentHex by AppSettings.materialAccentHex.collectAsStateWithLifecycle()
+                val styleKey by AppSettings.materialPaletteStyle.collectAsStateWithLifecycle()
+                val amoled by AppSettings.materialAmoledDark.collectAsStateWithLifecycle()
+                val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                val styles = com.music.bitchord.ui.theme.MaterialPaletteStyle.entries
+                val selectedStyleIdx = styles.indexOfFirst { it.key.equals(styleKey, ignoreCase = true) }.coerceAtLeast(0)
+                val panelShape = RoundedCornerShape(24.dp)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
+                        .clip(panelShape)
+                        .background(m3Scheme.surfaceContainer)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Live Material 3 Expressive mini preview card
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(m3Scheme.surfaceContainerHigh)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        com.music.bitchord.ui.components.ContainedExpressiveLoadingIndicator(
+                            containerSize = 42.dp,
+                            indicatorSize = 24.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Pratinjau Material You" else "Material You Preview",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = m3Scheme.onSurface,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (isSettingsId) {
+                                    "Animasi ekspresif aktif · sudut membulat"
+                                } else {
+                                    "Expressive motion active · soft rounded UI"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(m3Scheme.primary)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = styles[selectedStyleIdx].let { if (isSettingsId) it.labelId else it.labelEn },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = m3Scheme.onPrimary,
+                            )
+                        }
+                    }
+
+                    // Dynamic Wallpaper toggle (Android 12+)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(enabled = supportsDynamic) {
+                                AppSettings.setMaterialUseDynamic(!useDynamic)
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Warna Wallpaper Dinamis" else "Dynamic Wallpaper Color",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (supportsDynamic) m3Scheme.onSurface else m3Scheme.onSurface.copy(alpha = 0.5f),
+                            )
+                            Text(
+                                text = when {
+                                    !supportsDynamic && isSettingsId -> "Perlu Android 12+ · memakai warna aksen pilihan"
+                                    !supportsDynamic -> "Requires Android 12+ · using selected accent preset"
+                                    isSettingsId -> "Ambil warna otomatis dari wallpaper sistem"
+                                    else -> "Extract palette automatically from system wallpaper"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = supportsDynamic && useDynamic,
+                            enabled = supportsDynamic,
+                            onCheckedChange = { AppSettings.setMaterialUseDynamic(it) },
+                        )
+                    }
+
+                    // Accent Seed Color Presets
+                    val accentEnabled = !supportsDynamic || !useDynamic
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (isSettingsId) "Warna Aksen" else "Accent Seed Color",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (accentEnabled) m3Scheme.onSurface else m3Scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            com.music.bitchord.ui.theme.MaterialAccentPresets.forEach { preset ->
+                                val isSelected = accentHex.equals(preset.hex, ignoreCase = true)
+                                val scale by androidx.compose.animation.core.animateFloatAsState(
+                                    targetValue = if (isSelected) 1.08f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 420f),
+                                    label = "m3SwatchScale",
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = if (accentEnabled) 1f else 0.4f
+                                        }
+                                        .clip(CircleShape)
+                                        .background(preset.color)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.border(2.5.dp, m3Scheme.onSurface, CircleShape)
+                                            } else {
+                                                Modifier.border(1.dp, m3Scheme.outlineVariant.copy(alpha = 0.45f), CircleShape)
+                                            },
+                                        )
+                                        .clickable(enabled = accentEnabled) {
+                                            AppSettings.setMaterialAccentHex(preset.hex)
+                                            if (supportsDynamic && useDynamic) {
+                                                AppSettings.setMaterialUseDynamic(false)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = preset.label,
+                                            tint = Color(0xFF1A1622),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Palette Style selector
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = if (isSettingsId) "Gaya Palet" else "Palette Style",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (accentEnabled) m3Scheme.onSurface else m3Scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                        com.music.bitchord.ui.components.MaterialYouSegmentedControl(
+                            options = styles.map { if (isSettingsId) it.labelId else it.labelEn },
+                            selectedIndex = selectedStyleIdx,
+                            enabled = accentEnabled,
+                            onSelect = { idx ->
+                                AppSettings.setMaterialPaletteStyle(styles[idx].key)
+                            },
+                        )
+                    }
+
+                    // AMOLED Pure Black toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { AppSettings.setMaterialAmoledDark(!amoled) }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Hitam Murni AMOLED" else "AMOLED Pure Black",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = m3Scheme.onSurface,
+                            )
+                            Text(
+                                text = if (isSettingsId) {
+                                    "Latar belakang hitam pekat untuk hemat daya layar OLED"
+                                } else {
+                                    "Pure black surface background for OLED displays"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = amoled,
+                            onCheckedChange = { AppSettings.setMaterialAmoledDark(it) },
+                        )
+                    }
+                }
+            }
             }
         }
         }
@@ -3049,32 +3280,54 @@ fun SettingsScreen(
     val sectionTitleText = section?.let { stringResource(it.title) }
     if (sectionTitleText != null) {
         val p = mochyCollapse.coerceIn(0f, 1f)
+        val isM3Header = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+        val collapsedBg = if (isM3Header) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.background
+        }
+        val headerShape = remember { RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp) }
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 20.dp),
-            contentAlignment = Alignment.TopStart,
+                .fillMaxWidth(),
         ) {
-            Text(
-                text = sectionTitleText,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            if (p > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(headerShape)
+                        .background(collapsedBg.copy(alpha = (p * 0.98f).coerceIn(0f, 1f)))
+                        .statusBarsPadding()
+                        .height(60.dp),
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .graphicsLayer {
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                        val sc = androidx.compose.ui.util.lerp(1f, 0.64f, p)
-                        scaleX = sc
-                        scaleY = sc
-                        translationX = androidx.compose.ui.util.lerp(0f, 54.dp.toPx(), p)
-                        translationY = androidx.compose.ui.util.lerp(62.dp.toPx(), 12.dp.toPx(), p)
-                    },
-            )
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp),
+                contentAlignment = Alignment.TopStart,
+            ) {
+                Text(
+                    text = sectionTitleText,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            val sc = androidx.compose.ui.util.lerp(1f, 0.64f, p)
+                            scaleX = sc
+                            scaleY = sc
+                            translationX = androidx.compose.ui.util.lerp(0f, 54.dp.toPx(), p)
+                            translationY = androidx.compose.ui.util.lerp(62.dp.toPx(), 10.dp.toPx(), p)
+                        },
+                )
+            }
         }
     }
     } // end outer Box
@@ -3967,7 +4220,7 @@ internal fun SettingsRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (isMaterialUi) scheme.onSurface else MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (badge != null) {

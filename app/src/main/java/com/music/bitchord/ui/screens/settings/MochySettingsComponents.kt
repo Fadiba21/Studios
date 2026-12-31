@@ -347,9 +347,14 @@ internal fun MochySettingsCard(
                 onClick()
             },
     ) {
-        if (!isMaterialUi) {
-            artwork()
-        } else {
+        if (isMaterialUi) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = if (selected) 0.55f else 0.72f },
+            ) {
+                artwork()
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -366,6 +371,8 @@ internal fun MochySettingsCard(
                     modifier = Modifier.size(19.dp),
                 )
             }
+        } else {
+            artwork()
         }
         Column(
             modifier = Modifier
@@ -457,7 +464,17 @@ internal fun MochyAppearanceBentoCard(
                 onClick()
             },
     ) {
-        if (!isMaterialUi) artwork()
+        if (isMaterialUi) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = if (selected) 0.45f else 0.65f },
+            ) {
+                artwork()
+            }
+        } else {
+            artwork()
+        }
         if (!badge.isNullOrBlank()) {
             Box(
                 modifier = Modifier
@@ -642,24 +659,69 @@ internal fun MochySettingsViewToggle(
     }
 }
 
-// --- Exact Mochy decorative vector artworks (cached zero per-frame allocations) ---
+// --- Dynamic Mochy decorative vector artworks (zero per-frame allocations, tonal M3 + calm motion) ---
+
+@Composable
+private fun rememberCardMotionPhase(durationMs: Int, label: String, reverse: Boolean = true): androidx.compose.runtime.State<Float> {
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = label)
+    return inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(
+                durationMillis = durationMs,
+                easing = if (reverse) androidx.compose.animation.core.FastOutSlowInEasing else androidx.compose.animation.core.LinearEasing,
+            ),
+            repeatMode = if (reverse) androidx.compose.animation.core.RepeatMode.Reverse else androidx.compose.animation.core.RepeatMode.Restart,
+        ),
+        label = "${label}_phase",
+    )
+}
+
+@Composable
+private fun mochyCardCutoutColor(): Color {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    return when {
+        isMaterialUi -> MaterialTheme.colorScheme.surfaceContainerHigh
+        isMochySettingsDark() -> Color(0xFF171718)
+        else -> Color(0xFFF2F2F7)
+    }
+}
 
 @Composable
 internal fun MochyAudioLabArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val barColor = when {
+        isM3 -> scheme.primary.copy(alpha = 0.34f)
+        isDark -> Color(0xFF42623B)
+        else -> Color(0xFF6DA162).copy(alpha = 0.36f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 2600, label = "mochyAudioLab")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val barColor = if (isDark) Color(0xFF42623B) else Color(0xFF6DA162).copy(alpha = 0.36f)
             val barW = 16.dp.toPx()
             val corner = CornerRadius(barW / 2f, barW / 2f)
             val gap = 22.dp.toPx()
             val baseX = size.width * 0.72f
             val pivot = Offset(size.width * 0.78f, size.height * 0.28f)
+            val h1 = 72.dp.toPx()
+            val h2 = 102.dp.toPx()
+            val h3 = 74.dp.toPx()
+            val amp = 14.dp.toPx()
+            val y1 = -22.dp.toPx()
+            val y2 = -24.dp.toPx()
+            val y3 = -18.dp.toPx()
             onDrawBehind {
+                val p = phase.value
+                val d1 = sin(p * PI.toFloat()) * amp
+                val d2 = sin((p + 0.35f) * PI.toFloat()) * amp
+                val d3 = sin((p + 0.70f) * PI.toFloat()) * amp
                 rotate(degrees = 20f, pivot = pivot) {
-                    drawRoundRect(barColor, Offset(baseX - gap, -22.dp.toPx()), Size(barW, 72.dp.toPx()), corner)
-                    drawRoundRect(barColor, Offset(baseX, -24.dp.toPx()), Size(barW, 102.dp.toPx()), corner)
-                    drawRoundRect(barColor, Offset(baseX + gap, -18.dp.toPx()), Size(barW, 74.dp.toPx()), corner)
+                    drawRoundRect(barColor, Offset(baseX - gap, y1), Size(barW, h1 + d1), corner)
+                    drawRoundRect(barColor, Offset(baseX, y2), Size(barW, h2 - d2 * 0.7f), corner)
+                    drawRoundRect(barColor, Offset(baseX + gap, y3), Size(barW, h3 + d3), corner)
                 }
             }
         },
@@ -669,10 +731,21 @@ internal fun MochyAudioLabArtwork() {
 @Composable
 internal fun MochyAudioQualityArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val accent = when {
+        isM3 -> scheme.secondary.copy(alpha = 0.38f)
+        isDark -> Color(0xFF334957)
+        else -> Color(0xFF4E7894).copy(alpha = 0.34f)
+    }
+    val muted = when {
+        isM3 -> scheme.outlineVariant.copy(alpha = 0.55f)
+        isDark -> Color(0xFF263540)
+        else -> Color(0xFF4E7894).copy(alpha = 0.20f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 3400, label = "mochyAudioQuality", reverse = false)
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val accent = if (isDark) Color(0xFF334957) else Color(0xFF4E7894).copy(alpha = 0.34f)
-            val muted = if (isDark) Color(0xFF263540) else Color(0xFF4E7894).copy(alpha = 0.20f)
             val barW = 7.dp.toPx()
             val gap = 12.dp.toPx()
             val corner = CornerRadius(barW / 2f, barW / 2f)
@@ -680,8 +753,10 @@ internal fun MochyAudioQualityArtwork() {
             val startX = size.width - (heights.size * gap) - 18.dp.toPx()
             val midY = size.height * 0.5f
             onDrawBehind {
+                val theta = phase.value * (2f * PI.toFloat())
                 heights.forEachIndexed { index, frac ->
-                    val h = size.height * frac
+                    val wave = 0.80f + 0.26f * sin(theta + index * 0.72f)
+                    val h = (size.height * frac * wave).coerceIn(barW, size.height * 0.94f)
                     drawRoundRect(
                         color = if (index % 2 == 0) accent else muted,
                         topLeft = Offset(startX + index * gap, midY - h / 2f),
@@ -697,9 +772,16 @@ internal fun MochyAudioQualityArtwork() {
 @Composable
 internal fun MochyPlaybackArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        isM3 -> scheme.tertiary.copy(alpha = 0.30f)
+        isDark -> Color(0xFF342E42)
+        else -> Color(0xFF6B5C92).copy(alpha = 0.28f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 4200, label = "mochyPlayback")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF342E42) else Color(0xFF6B5C92).copy(alpha = 0.28f)
             val w = size.width
             val h = size.height
             val path = roundedTrianglePath(
@@ -708,7 +790,11 @@ internal fun MochyPlaybackArtwork() {
                 Offset(w * 0.80f, h * 1.12f),
                 radius = 14.dp.toPx(),
             )
-            onDrawBehind { drawPath(path, color = color) }
+            val pivot = Offset(w * 0.84f, h * 0.58f)
+            onDrawBehind {
+                val deg = (phase.value - 0.5f) * 8f
+                rotate(deg, pivot) { drawPath(path, color = color) }
+            }
         },
     )
 }
@@ -716,22 +802,35 @@ internal fun MochyPlaybackArtwork() {
 @Composable
 internal fun MochyAppearanceArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val discColor = when {
+        isM3 -> scheme.surfaceContainerHighest
+        isDark -> Color(0xFF23252C)
+        else -> Color(0xFFD5D7E0).copy(alpha = 0.65f)
+    }
+    val topWash = when {
+        isM3 -> scheme.primaryContainer.copy(alpha = 0.68f)
+        isDark -> Color(0xFF243B27)
+        else -> Color(0xFF5FA068).copy(alpha = 0.24f)
+    }
+    val dotA = if (isM3) scheme.primary.copy(alpha = 0.78f) else if (isDark) Color(0xFF7B4145) else Color(0xFFD16970).copy(alpha = 0.65f)
+    val dotB = if (isM3) scheme.secondary.copy(alpha = 0.78f) else if (isDark) Color(0xFF396C3B) else Color(0xFF5EA861).copy(alpha = 0.65f)
+    val dotC = if (isM3) scheme.tertiary.copy(alpha = 0.78f) else if (isDark) Color(0xFF34357A) else Color(0xFF5B5DC4).copy(alpha = 0.65f)
+    val phase = rememberCardMotionPhase(durationMs = 5200, label = "mochyAppearance")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val discColor = if (isDark) Color(0xFF23252C) else Color(0xFFD5D7E0).copy(alpha = 0.65f)
-            val topWash = if (isDark) Color(0xFF243B27) else Color(0xFF5FA068).copy(alpha = 0.24f)
-            val redDot = if (isDark) Color(0xFF7B4145) else Color(0xFFD16970).copy(alpha = 0.65f)
-            val greenDot = if (isDark) Color(0xFF396C3B) else Color(0xFF5EA861).copy(alpha = 0.65f)
-            val blueDot = if (isDark) Color(0xFF34357A) else Color(0xFF5B5DC4).copy(alpha = 0.65f)
             val w = size.width
             val h = size.height
             val dotR = 11.5.dp.toPx()
+            val sway = 5.dp.toPx()
             onDrawBehind {
+                val p = phase.value - 0.5f
                 drawCircle(discColor, h * 0.86f, Offset(w * 0.84f, h * 0.34f))
-                drawCircle(topWash, h * 0.42f, Offset(w * 0.90f, h * 0.06f))
-                drawCircle(redDot, dotR, Offset(w * 0.72f, h * 0.35f))
-                drawCircle(greenDot, dotR, Offset(w * 0.80f, h * 0.62f))
-                drawCircle(blueDot, dotR, Offset(w * 0.91f, h * 0.65f))
+                drawCircle(topWash, h * 0.42f, Offset(w * 0.90f + p * sway, h * 0.06f))
+                drawCircle(dotA, dotR, Offset(w * 0.72f + p * sway, h * 0.35f - p * sway * 0.6f))
+                drawCircle(dotB, dotR, Offset(w * 0.80f - p * sway * 0.8f, h * 0.62f + p * sway * 0.5f))
+                drawCircle(dotC, dotR, Offset(w * 0.91f, h * 0.65f - p * sway))
             }
         },
     )
@@ -740,15 +839,22 @@ internal fun MochyAppearanceArtwork() {
 @Composable
 internal fun MochyNowPlayingArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        isM3 -> scheme.primary.copy(alpha = 0.30f)
+        isDark -> Color(0xFF1A5056)
+        else -> Color(0xFF2B8D99).copy(alpha = 0.28f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 4600, label = "mochyNowPlaying")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF1A5056) else Color(0xFF2B8D99).copy(alpha = 0.28f)
             val boxSize = 84.dp.toPx()
             val radius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
             val topLeft = Offset(size.width * 0.62f, -20.dp.toPx())
             val pivot = Offset(topLeft.x + boxSize / 2f, topLeft.y + boxSize / 2f)
             onDrawBehind {
-                rotate(12f, pivot) {
+                rotate(12f + (phase.value - 0.5f) * 9f, pivot) {
                     drawRoundRect(color, topLeft, Size(boxSize, boxSize), radius)
                 }
             }
@@ -759,9 +865,16 @@ internal fun MochyNowPlayingArtwork() {
 @Composable
 internal fun MochyPerformanceArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        isM3 -> scheme.secondary.copy(alpha = 0.36f)
+        isDark -> Color(0xFF1F5424)
+        else -> Color(0xFF3E9448).copy(alpha = 0.30f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 2800, label = "mochyPerformance")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF1F5424) else Color(0xFF3E9448).copy(alpha = 0.30f)
             val stroke = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val w = size.width
             val h = size.height
@@ -772,7 +885,10 @@ internal fun MochyPerformanceArtwork() {
                 moveTo(w * 0.72f, h * 0.30f)
                 lineTo(w * 1.08f, -6.dp.toPx())
             }
-            onDrawBehind { drawPath(path, color = color, style = stroke) }
+            onDrawBehind {
+                val alphaMod = 0.78f + 0.22f * phase.value
+                drawPath(path, color = color.copy(alpha = color.alpha * alphaMod), style = stroke)
+            }
         },
     )
 }
@@ -780,10 +896,17 @@ internal fun MochyPerformanceArtwork() {
 @Composable
 internal fun MochyBehaviourArtwork() {
     val isDark = isMochySettingsDark()
-    val cardCutout = if (isDark) Color(0xFF171718) else Color(0xFFF2F2F7)
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val cardCutout = mochyCardCutoutColor()
+    val color = when {
+        isM3 -> scheme.tertiary.copy(alpha = 0.32f)
+        isDark -> Color(0xFF33394E)
+        else -> Color(0xFF5D6A8F).copy(alpha = 0.28f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 22_000, label = "mochyBehaviour", reverse = false)
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF33394E) else Color(0xFF5D6A8F).copy(alpha = 0.28f)
             val center = Offset(size.width * 0.88f, size.height * 0.16f)
             val outerR = 46.dp.toPx()
             val innerR = 35.dp.toPx()
@@ -808,7 +931,9 @@ internal fun MochyBehaviourArtwork() {
                 close()
             }
             onDrawBehind {
-                drawPath(gearPath, color = color)
+                rotate(phase.value * 360f, center) {
+                    drawPath(gearPath, color = color)
+                }
                 drawCircle(color = cardCutout, radius = holeR, center = center)
             }
         },
@@ -818,10 +943,17 @@ internal fun MochyBehaviourArtwork() {
 @Composable
 internal fun MochyShieldArtwork() {
     val isDark = isMochySettingsDark()
-    val cardCutout = if (isDark) Color(0xFF171718) else Color(0xFFF2F2F7)
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val cardCutout = mochyCardCutoutColor()
+    val shieldColor = when {
+        isM3 -> scheme.primary.copy(alpha = 0.30f)
+        isDark -> Color(0xFF5A3F21)
+        else -> Color(0xFFB57C3A).copy(alpha = 0.30f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 4800, label = "mochyShield")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val shieldColor = if (isDark) Color(0xFF5A3F21) else Color(0xFFB57C3A).copy(alpha = 0.30f)
             val cx = size.width * 0.84f
             val cy = size.height * 0.72f
             val sw = 44.dp.toPx()
@@ -840,7 +972,7 @@ internal fun MochyShieldArtwork() {
             val lockH = 22.dp.toPx()
             val lockTL = Offset(cx - lockW / 2f, cy - 3.dp.toPx())
             onDrawBehind {
-                rotate(-12f, Offset(cx, cy)) {
+                rotate(-12f + (phase.value - 0.5f) * 6f, Offset(cx, cy)) {
                     drawPath(shieldPath, color = shieldColor)
                     drawRoundRect(cardCutout, lockTL, Size(lockW, lockH), CornerRadius(5.dp.toPx()))
                     drawCircle(shieldColor, 2.8.dp.toPx(), Offset(cx, lockTL.y + lockH * 0.48f))
@@ -853,13 +985,21 @@ internal fun MochyShieldArtwork() {
 @Composable
 internal fun MochyIntegrationsArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        isM3 -> scheme.secondary.copy(alpha = 0.36f)
+        isDark -> Color(0xFF414E34)
+        else -> Color(0xFF729152).copy(alpha = 0.34f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 3800, label = "mochyIntegrations")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF414E34) else Color(0xFF729152).copy(alpha = 0.34f)
             val stroke = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val cx = size.width * 0.78f
             val cy = size.height * 0.25f
             val ringR = 20.dp.toPx()
+            val coreR = 7.dp.toPx()
             val stemPath = Path().apply {
                 moveTo(cx, cy - ringR)
                 lineTo(cx + 3.dp.toPx(), -14.dp.toPx())
@@ -869,8 +1009,9 @@ internal fun MochyIntegrationsArtwork() {
                 lineTo(size.width + 12.dp.toPx(), cy - 10.dp.toPx())
             }
             onDrawBehind {
-                drawCircle(color, ringR, Offset(cx, cy), style = stroke)
-                drawCircle(color, 7.dp.toPx(), Offset(cx, cy))
+                val p = phase.value
+                drawCircle(color, ringR + p * 2.dp.toPx(), Offset(cx, cy), style = stroke)
+                drawCircle(color, coreR - p * 1.dp.toPx(), Offset(cx, cy))
                 drawPath(stemPath, color, style = stroke)
             }
         },
@@ -880,10 +1021,17 @@ internal fun MochyIntegrationsArtwork() {
 @Composable
 internal fun MochyCubeArtwork() {
     val isDark = isMochySettingsDark()
-    val cardCutout = if (isDark) Color(0xFF171718) else Color(0xFFF2F2F7)
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val cardCutout = mochyCardCutoutColor()
+    val color = when {
+        isM3 -> scheme.outline.copy(alpha = 0.42f)
+        isDark -> Color(0xFF474952)
+        else -> Color(0xFF6B7080).copy(alpha = 0.30f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 4400, label = "mochyCube")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val color = if (isDark) Color(0xFF474952) else Color(0xFF6B7080).copy(alpha = 0.30f)
             val cx = size.width * 0.74f
             val cy = size.height * 0.26f
             val r = 21.dp.toPx()
@@ -900,10 +1048,12 @@ internal fun MochyCubeArtwork() {
             }
             val seam = 2.6.dp.toPx()
             onDrawBehind {
-                drawPath(cube, color)
-                drawLine(cardCutout, Offset(cx - dx, cy - dy), Offset(cx, cy), strokeWidth = seam)
-                drawLine(cardCutout, Offset(cx + dx, cy - dy), Offset(cx, cy), strokeWidth = seam)
-                drawLine(cardCutout, Offset(cx, cy), Offset(cx, cy + r), strokeWidth = seam)
+                rotate((phase.value - 0.5f) * 14f, Offset(cx, cy)) {
+                    drawPath(cube, color)
+                    drawLine(cardCutout, Offset(cx - dx, cy - dy), Offset(cx, cy), strokeWidth = seam)
+                    drawLine(cardCutout, Offset(cx + dx, cy - dy), Offset(cx, cy), strokeWidth = seam)
+                    drawLine(cardCutout, Offset(cx, cy), Offset(cx, cy + r), strokeWidth = seam)
+                }
             }
         },
     )
@@ -912,20 +1062,39 @@ internal fun MochyCubeArtwork() {
 @Composable
 internal fun MochyDevicesArtwork() {
     val isDark = isMochySettingsDark()
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val frameFill = when {
+        isM3 -> scheme.surfaceContainerHighest
+        isDark -> Color(0xFF1E1E21)
+        else -> Color(0xFFD9DCE2).copy(alpha = 0.65f)
+    }
+    val frameBorder = when {
+        isM3 -> scheme.outlineVariant.copy(alpha = 0.75f)
+        isDark -> Color(0xFF39393E)
+        else -> Color(0xFF9EA4B0).copy(alpha = 0.55f)
+    }
+    val frontFill = when {
+        isM3 -> scheme.primary.copy(alpha = 0.34f)
+        isDark -> Color(0xFF3D3D42)
+        else -> Color(0xFF8C92A0).copy(alpha = 0.42f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 5000, label = "mochyDevices")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val frameFill = if (isDark) Color(0xFF1E1E21) else Color(0xFFD9DCE2).copy(alpha = 0.65f)
-            val frameBorder = if (isDark) Color(0xFF39393E) else Color(0xFF9EA4B0).copy(alpha = 0.55f)
-            val frontFill = if (isDark) Color(0xFF3D3D42) else Color(0xFF8C92A0).copy(alpha = 0.42f)
             val w = size.width
             val h = size.height
             val radius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
-            val backTL = Offset(w * 0.54f, -14.dp.toPx())
             val backSz = Size(w * 0.28f, h * 0.66f)
+            val frontSz = Size(w * 0.22f, h * 0.82f)
+            val stroke = Stroke(1.6.dp.toPx())
+            val drift = 4.dp.toPx()
             onDrawBehind {
+                val p = phase.value - 0.5f
+                val backTL = Offset(w * 0.54f - p * drift, -14.dp.toPx())
                 drawRoundRect(frameFill, backTL, backSz, radius)
-                drawRoundRect(frameBorder, backTL, backSz, radius, style = Stroke(1.6.dp.toPx()))
-                drawRoundRect(frontFill, Offset(w * 0.85f, h * 0.34f), Size(w * 0.22f, h * 0.82f), radius)
+                drawRoundRect(frameBorder, backTL, backSz, radius, style = stroke)
+                drawRoundRect(frontFill, Offset(w * 0.85f + p * drift, h * 0.34f), frontSz, radius)
             }
         },
     )
@@ -934,25 +1103,40 @@ internal fun MochyDevicesArtwork() {
 @Composable
 internal fun MochyStorageArtwork() {
     val isDark = isMochySettingsDark()
-    val cardCutout = if (isDark) Color(0xFF171718) else Color(0xFFF2F2F7)
+    val isM3 = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val cardCutout = mochyCardCutoutColor()
+    val slabColor = when {
+        isM3 -> scheme.primary.copy(alpha = 0.32f)
+        isDark -> Color(0xFF617188)
+        else -> Color(0xFF5D7FA8).copy(alpha = 0.34f)
+    }
+    val topColor = when {
+        isM3 -> scheme.secondary.copy(alpha = 0.26f)
+        isDark -> Color(0xFF56657A)
+        else -> Color(0xFF5D7FA8).copy(alpha = 0.24f)
+    }
+    val phase = rememberCardMotionPhase(durationMs = 4600, label = "mochyStorage")
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val slabColor = if (isDark) Color(0xFF617188) else Color(0xFF5D7FA8).copy(alpha = 0.34f)
-            val topColor = if (isDark) Color(0xFF56657A) else Color(0xFF5D7FA8).copy(alpha = 0.24f)
             val w = size.width
             val h = size.height
             val slabW = 104.dp.toPx()
             val slabH = 18.dp.toPx()
-            val corner = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+            val corner = CornerRadius(6.dp.toPx(), 6.dp.toPx())
             val startX = w - 76.dp.toPx()
             val pivot = Offset(w * 0.86f, h * 0.50f)
+            val dotR = 2.4.dp.toPx()
+            val shiftMax = 5.dp.toPx()
             onDrawBehind {
+                val p = phase.value - 0.5f
                 rotate(12f, pivot) {
-                    drawRoundRect(topColor, Offset(startX + 4.dp.toPx(), -10.dp.toPx()), Size(slabW, 24.dp.toPx()), corner)
+                    drawRoundRect(topColor, Offset(startX + 4.dp.toPx() + p * shiftMax, -10.dp.toPx()), Size(slabW, 24.dp.toPx()), corner)
                     for (i in 0..2) {
                         val y = 20.dp.toPx() + i * 24.dp.toPx()
-                        drawRoundRect(slabColor, Offset(startX, y), Size(slabW, slabH), corner)
-                        drawCircle(cardCutout, 2.4.dp.toPx(), Offset(startX + 64.dp.toPx(), y + slabH / 2f))
+                        val dx = (if (i % 2 == 0) p else -p) * shiftMax
+                        drawRoundRect(slabColor, Offset(startX + dx, y), Size(slabW, slabH), corner)
+                        drawCircle(cardCutout, dotR, Offset(startX + dx + 64.dp.toPx(), y + slabH / 2f))
                     }
                 }
             }

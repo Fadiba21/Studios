@@ -1,12 +1,13 @@
 package com.music.bitchord.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +37,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,22 +45,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.player.PlayerDock
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val M3ExpressiveSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
 
@@ -71,17 +81,28 @@ private fun materialTabIcons(tab: BottomTab): Pair<ImageVector, ImageVector> {
     val key = tab.label.lowercase()
     return when {
         key.contains("home") || key.contains("beranda") -> Icons.Rounded.Home to Icons.Outlined.Home
-        key.contains("explore") || key.contains("jelajah") || key.contains("discover") -> Icons.Rounded.Explore to Icons.Outlined.Explore
+        key.contains("explore") || key.contains("jelajahi") || key.contains("discover") -> Icons.Rounded.Explore to Icons.Outlined.Explore
         key.contains("radio") || key.contains("listen") || key.contains("dengar") -> Icons.Rounded.Radio to Icons.Outlined.Radio
         key.contains("search") || key.contains("cari") -> Icons.Rounded.Search to Icons.Outlined.Search
         else -> Icons.Rounded.LibraryMusic to Icons.Outlined.LibraryMusic
     }
 }
 
+private fun materialTabAnimIndex(tab: BottomTab): Int {
+    val key = tab.label.lowercase()
+    return when {
+        key.contains("home") || key.contains("beranda") -> 0
+        key.contains("explore") || key.contains("jelajahi") || key.contains("discover") -> 1
+        key.contains("radio") || key.contains("listen") || key.contains("dengar") -> 2
+        else -> 3
+    }
+}
+
 /**
- * Metrolist / Material 3 Expressive bottom navigation bar.
- * Solid tonal surfaceContainer (zero RenderEffect/Liquid Glass blur), bouncy pill indicator,
- * smooth color morph, and outlined/filled Material icon swap.
+ * Floating pill Material 3 Expressive bottom navigation bar.
+ * Matches Dark mode's floating pill geometry ([NAV_BAR_GUTTER], [NAV_BAR_LIFT], [floatingBarInsets]),
+ * liquid stretch/squash spring indicator ([GlassSpring], [STRETCH], [SQUASH]), horizontal swipe drag,
+ * and zero-overhead GPU-animated icons — using solid Material You tonal surfaces (zero blur).
  */
 @Composable
 fun MaterialYouNavigationBar(
@@ -93,95 +114,156 @@ fun MaterialYouNavigationBar(
 ) {
     val haptics = rememberHaptics()
     val scheme = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val pillShape = remember { RoundedCornerShape(percent = 50) }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = scheme.surfaceContainer,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var rowSize by remember { mutableStateOf(IntSize.Zero) }
+    val gapPx = with(density) { 4.dp.toPx() }
+    val n = tabs.size
+    val tabWidthPx = if (rowSize.width > 0 && n > 0) (rowSize.width - gapPx * (n - 1)) / n else 0f
+    val tabStepPx = if (rowSize.width > 0 && n > 0) (rowSize.width + gapPx) / n else 0f
+
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+    val currentTabStepPx by rememberUpdatedState(tabStepPx)
+    val currentLastIndex by rememberUpdatedState(tabs.lastIndex)
+    val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+
+    val pillTargetPx = if (tabStepPx > 0f) selectedIndex * tabStepPx + dragOffset else 0f
+    val currentPillTargetPx by rememberUpdatedState(pillTargetPx)
+    val animatedPillOffsetState = animateFloatAsState(
+        targetValue = pillTargetPx,
+        animationSpec = GlassSpring,
+        label = "m3PillOffset",
+    )
+
+    var lastHapticTab by remember { mutableIntStateOf(selectedIndex) }
+    val tapTicks = remember(tabs.size) { mutableStateListOf(*Array(tabs.size) { 0 }) }
+
+    LaunchedEffect(selectedIndex) {
+        dragOffset = 0f
+        lastHapticTab = selectedIndex
+    }
+
+    Box(
+        modifier = modifier
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(horizontal = NAV_BAR_GUTTER)
+            .padding(bottom = NAV_BAR_LIFT)
+            .fillMaxWidth()
+            .clip(pillShape)
+            .background(scheme.surfaceContainerHigh)
+            .border(0.75.dp, scheme.outlineVariant.copy(alpha = 0.28f), pillShape)
+            .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
+        if (tabWidthPx > 0f && rowSize.height > 0) {
+            Box(
+                modifier = Modifier
+                    .width(with(density) { tabWidthPx.toDp() })
+                    .height(with(density) { rowSize.height.toDp() })
+                    .graphicsLayer {
+                        val off = animatedPillOffsetState.value
+                        val lag = if (tabStepPx > 0f) {
+                            (abs(currentPillTargetPx - off) / tabStepPx).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        translationX = off
+                        scaleX = 1f + lag * STRETCH
+                        scaleY = 1f - lag * STRETCH * SQUASH
+                    }
+                    .clip(pillShape)
+                    .background(scheme.secondaryContainer),
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(74.dp)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .onSizeChanged { rowSize = it }
+                .pointerInput(Unit) {
+                    var totalDrag = 0f
+                    var dragStartIndex = currentSelectedIndex
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            totalDrag = 0f
+                            dragStartIndex = currentSelectedIndex
+                        },
+                        onDragCancel = { dragOffset = 0f },
+                        onDragEnd = {
+                            val step = currentTabStepPx
+                            if (step > 0f) {
+                                val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
+                                    .coerceIn(0f, currentLastIndex.toFloat())
+                                val newIndex = absoluteIndexFloat.roundToInt()
+                                if (newIndex != currentSelectedIndex) {
+                                    currentOnTabSelected(newIndex)
+                                }
+                            }
+                            dragOffset = 0f
+                        },
+                        onHorizontalDrag = { _, delta ->
+                            val step = currentTabStepPx
+                            if (step <= 0f) return@detectHorizontalDragGestures
+                            totalDrag += delta
+                            val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
+                                .coerceIn(0f, currentLastIndex.toFloat())
+                            dragOffset = absoluteIndexFloat * step - currentSelectedIndex * step
+                            val approxTab = absoluteIndexFloat.roundToInt()
+                            if (approxTab != lastHapticTab) {
+                                haptics.play(Haptic.Tick)
+                                lastHapticTab = approxTab
+                            }
+                        },
+                    )
+                },
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
                 val interaction = remember { MutableInteractionSource() }
-                val pressed by interaction.collectIsPressedAsState()
-                val scale by animateFloatAsState(
-                    targetValue = if (pressed) 0.90f else if (selected) 1.0f else 0.98f,
-                    animationSpec = M3ExpressiveSpring,
-                    label = "m3NavScale",
-                )
-                val pillWidth by animateDpAsState(
-                    targetValue = if (selected) 64.dp else 32.dp,
-                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 420f),
-                    label = "m3NavPillWidth",
-                )
-                val pillColor by animateColorAsState(
-                    targetValue = if (selected) scheme.secondaryContainer else Color.Transparent,
-                    animationSpec = tween(220),
-                    label = "m3NavPillColor",
-                )
                 val contentTint by animateColorAsState(
                     targetValue = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                    animationSpec = tween(200),
+                    animationSpec = tween(180),
                     label = "m3NavTint",
                 )
-                val labelTint by animateColorAsState(
-                    targetValue = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-                    animationSpec = tween(200),
-                    label = "m3NavLabel",
-                )
                 val (filledIcon, outlinedIcon) = remember(tab.label) { materialTabIcons(tab) }
+                val animIdx = remember(tab.label) { materialTabAnimIndex(tab) }
 
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(pillShape)
                         .clickable(
                             interactionSource = interaction,
                             indication = null,
                         ) {
+                            if (index in tapTicks.indices) tapTicks[index] = tapTicks[index] + 1
                             haptics.play(Haptic.Select)
                             if (selected) onActiveTabTap() else onTabSelected(index)
                         }
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        },
+                        .padding(vertical = TAB_VERTICAL_PADDING),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(pillWidth)
-                            .height(32.dp)
-                            .clip(CircleShape)
-                            .background(pillColor),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (selected) filledIcon else outlinedIcon,
-                            contentDescription = tab.label,
-                            tint = contentTint,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
+                    AnimatedNavTabIcon(
+                        tabIndex = animIdx,
+                        imageVector = if (selected) filledIcon else outlinedIcon,
+                        contentDescription = tab.label,
+                        tint = contentTint,
+                        selected = selected,
+                        tapTrigger = tapTicks.getOrElse(index) { 0 },
+                        size = 24.dp,
+                    )
+                    Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
                     Text(
                         text = tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
+                        style = tabLabelStyle().copy(
+                            fontSize = 10.5.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         ),
-                        color = labelTint,
+                        color = contentTint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -192,9 +274,9 @@ fun MaterialYouNavigationBar(
 }
 
 /**
- * Metrolist / Material 3 Expressive mini player docked cleanly above [MaterialYouNavigationBar].
- * Zero RenderEffect blur — tonal surfaceContainerHigh with rounded cover art, primaryContainer
- * play/pause button, and subtle bottom hairline. Keeps all expand/swipe/dock hooks intact.
+ * Floating rounded Material 3 Expressive mini player docked directly above [MaterialYouNavigationBar].
+ * Features matching [NAV_BAR_GUTTER] horizontal margin, tonal surfaceContainerHigh, rounded album art,
+ * primaryContainer play button with M3 Expressive morphing [ExpressiveLoadingIndicator], and dock hooks.
  */
 @Composable
 fun MaterialYouMiniPlayer(
@@ -214,8 +296,8 @@ fun MaterialYouMiniPlayer(
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
-    val cardShape = remember { RoundedCornerShape(20.dp) }
-    val artShape = remember { RoundedCornerShape(12.dp) }
+    val cardShape = remember { RoundedCornerShape(26.dp) }
+    val artShape = remember { RoundedCornerShape(14.dp) }
 
     val playInteraction = remember { MutableInteractionSource() }
     val playPressed by playInteraction.collectIsPressedAsState()
@@ -227,7 +309,7 @@ fun MaterialYouMiniPlayer(
 
     Surface(
         modifier = modifier
-            .padding(horizontal = 10.dp)
+            .padding(horizontal = NAV_BAR_GUTTER)
             .miniPlayerGestures(
                 pull = pull,
                 onNext = {
@@ -248,6 +330,7 @@ fun MaterialYouMiniPlayer(
                 alpha = u * u * (3f - 2f * u)
             }
             .clip(cardShape)
+            .border(0.7.dp, scheme.outlineVariant.copy(alpha = 0.24f), cardShape)
             .clickable(onClick = onExpand),
         shape = cardShape,
         color = scheme.surfaceContainerHigh,
@@ -257,14 +340,14 @@ fun MaterialYouMiniPlayer(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(62.dp)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .playerDockArt(dock, 12.dp)
+                    .size(44.dp)
+                    .playerDockArt(dock, 14.dp)
                     .clip(artShape)
                     .background(scheme.surfaceContainerHighest),
             ) {
@@ -311,9 +394,8 @@ fun MaterialYouMiniPlayer(
                     },
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
+                    ExpressiveLoadingIndicator(
+                        size = 22.dp,
                         color = scheme.onPrimaryContainer,
                     )
                 } else {
@@ -336,7 +418,7 @@ fun MaterialYouMiniPlayer(
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = null,
-                    tint = scheme.onSurface,
+                    tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -345,7 +427,7 @@ fun MaterialYouMiniPlayer(
 }
 
 /**
- * Material 3 Expressive segmented pill bar used for Theme / Settings pickers when Material UI is active.
+ * Rounded Material 3 Expressive segmented control for Settings choices & Theme picker.
  */
 @Composable
 fun MaterialYouSegmentedControl(
@@ -356,43 +438,49 @@ fun MaterialYouSegmentedControl(
     enabled: Boolean = true,
     disabled: Set<Int> = emptySet(),
 ) {
+    if (options.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
+    val haptics = rememberHaptics()
+    val trackShape = remember { RoundedCornerShape(50) }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(CircleShape)
+            .clip(trackShape)
             .background(scheme.surfaceContainerHighest)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEachIndexed { idx, label ->
-            val selected = idx == selectedIndex
-            val itemEnabled = enabled && idx !in disabled
+        options.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            val isDisabled = !enabled || index in disabled
             val bg by animateColorAsState(
                 targetValue = if (selected) scheme.primaryContainer else Color.Transparent,
                 animationSpec = tween(220),
                 label = "m3SegBg",
             )
             val fg by animateColorAsState(
-                targetValue = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                targetValue = when {
+                    isDisabled -> scheme.onSurface.copy(alpha = 0.36f)
+                    selected -> scheme.onPrimaryContainer
+                    else -> scheme.onSurfaceVariant
+                },
                 animationSpec = tween(200),
                 label = "m3SegFg",
             )
-            val corner by animateDpAsState(
-                targetValue = if (selected) 20.dp else 12.dp,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-                label = "m3SegCorner",
-            )
-            val shape = RoundedCornerShape(corner)
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .clip(shape)
+                    .height(40.dp)
+                    .clip(CircleShape)
                     .background(bg)
-                    .clickable(enabled = itemEnabled) { onSelect(idx) },
+                    .clickable(enabled = !isDisabled) {
+                        if (!selected) {
+                            haptics.play(Haptic.Select)
+                            onSelect(index)
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -400,7 +488,7 @@ fun MaterialYouSegmentedControl(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
-                    color = fg.copy(alpha = if (itemEnabled) 1f else 0.4f),
+                    color = fg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

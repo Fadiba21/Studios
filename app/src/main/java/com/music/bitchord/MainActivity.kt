@@ -4714,12 +4714,15 @@ private fun BitChordApp(
                     animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
                     label = "settingsTopChromeAlpha",
                 )
+                val hideSettingsSectionTopFade = route is AppRoute.SettingsSection
                 TopFadeBlur(
                     hazeState = hazeState,
                     pageColor = chromePageColor,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .graphicsLayer { alpha = topFadeAlpha * settingsTopChromeAlpha },
+                        .graphicsLayer {
+                            alpha = if (hideSettingsSectionTopFade) 0f else topFadeAlpha * settingsTopChromeAlpha
+                        },
                 )
 
                 if (route != AppRoute.Replay) FrostedTopBar(

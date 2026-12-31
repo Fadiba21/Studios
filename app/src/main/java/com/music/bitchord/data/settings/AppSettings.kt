@@ -444,6 +444,10 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
+    val materialUseDynamic = MutableStateFlow(true)
+    val materialAccentHex = MutableStateFlow("D0BCFF")
+    val materialPaletteStyle = MutableStateFlow("TONAL")
+    val materialAmoledDark = MutableStateFlow(false)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
     /** Keep playing similar music once the queue runs out. */
@@ -1146,6 +1150,10 @@ object AppSettings {
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
+        materialUseDynamic.value = prefs.getBoolean(KEY_MATERIAL_USE_DYNAMIC, android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S)
+        materialAccentHex.value = prefs.getString(KEY_MATERIAL_ACCENT_HEX, "D0BCFF") ?: "D0BCFF"
+        materialPaletteStyle.value = prefs.getString(KEY_MATERIAL_PALETTE_STYLE, "TONAL") ?: "TONAL"
+        materialAmoledDark.value = prefs.getBoolean(KEY_MATERIAL_AMOLED_DARK, false)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
@@ -1726,6 +1734,27 @@ object AppSettings {
     fun setThemeMode(value: ThemeMode) {
         themeMode.value = value
         prefs.edit().putString(KEY_THEME, value.name).apply()
+    }
+
+    fun setMaterialUseDynamic(value: Boolean) {
+        materialUseDynamic.value = value
+        prefs.edit().putBoolean(KEY_MATERIAL_USE_DYNAMIC, value).apply()
+    }
+
+    fun setMaterialAccentHex(hex: String) {
+        val clean = hex.trim().removePrefix("#").uppercase()
+        materialAccentHex.value = clean
+        prefs.edit().putString(KEY_MATERIAL_ACCENT_HEX, clean).apply()
+    }
+
+    fun setMaterialPaletteStyle(styleKey: String) {
+        materialPaletteStyle.value = styleKey
+        prefs.edit().putString(KEY_MATERIAL_PALETTE_STYLE, styleKey).apply()
+    }
+
+    fun setMaterialAmoledDark(value: Boolean) {
+        materialAmoledDark.value = value
+        prefs.edit().putBoolean(KEY_MATERIAL_AMOLED_DARK, value).apply()
     }
 
     fun setAppFont(value: AppFont) {
@@ -2651,6 +2680,10 @@ object AppSettings {
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_MATERIAL_USE_DYNAMIC = "material_use_dynamic"
+    private const val KEY_MATERIAL_ACCENT_HEX = "material_accent_hex"
+    private const val KEY_MATERIAL_PALETTE_STYLE = "material_palette_style"
+    private const val KEY_MATERIAL_AMOLED_DARK = "material_amoled_dark"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"

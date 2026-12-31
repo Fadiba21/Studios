@@ -189,8 +189,8 @@ fun FrostedTopBar(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
-    val useFloatingChrome = !isMaterialUi && (artworkPageChrome ||
-        (LocalLiquidGlassEnabled.current && isGlassSupported()))
+    val useFloatingChrome = artworkPageChrome ||
+        (!isMaterialUi && LocalLiquidGlassEnabled.current && isGlassSupported())
     val titleAlpha by animateFloatAsState(
         targetValue = if (scrolled() || trailingTitle != null) 1f else 0f,
         animationSpec = tween(220),
@@ -201,8 +201,9 @@ fun FrostedTopBar(
     val dividerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.outline.copy(
             alpha = when {
-                isMaterialUi && scrolled() -> 0.22f
-                transparentBackdrop || isMaterialUi -> 0f
+                transparentBackdrop -> 0f
+                isMaterialUi && scrolled() -> 0.16f
+                isMaterialUi -> 0f
                 else -> 0.6f
             },
         ),
@@ -210,7 +211,11 @@ fun FrostedTopBar(
         label = "topBarDivider",
     )
     val m3BarColor by animateColorAsState(
-        targetValue = if (scrolled()) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+        targetValue = if (!transparentBackdrop && scrolled()) {
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
+        } else {
+            Color.Transparent
+        },
         animationSpec = tween(200),
         label = "m3TopBarColor",
     )
@@ -220,7 +225,9 @@ fun FrostedTopBar(
             .fillMaxWidth()
             .then(
                 when {
-                    isMaterialUi -> Modifier.background(m3BarColor)
+                    isMaterialUi && !transparentBackdrop -> Modifier
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                        .background(m3BarColor)
                     reduceDynamicBlur && !transparentBackdrop -> Modifier.background(MaterialTheme.colorScheme.surface)
                     else -> Modifier
                 },
@@ -534,13 +541,17 @@ private fun artworkPageSurface(
     hazeState: HazeState?,
 ): Modifier {
     val container = MaterialTheme.colorScheme.surface
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val m3Container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val m3Border = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    val useLiquidGlass = !isMaterialUi && LocalLiquidGlassEnabled.current && isGlassSupported()
 
     return Modifier
         .clip(shape)
         .then(
             when {
+                isMaterialUi -> Modifier.background(m3Container.copy(alpha = 0.94f))
                 useLiquidGlass -> Modifier.liquidGlass(shape)
                 reduceDynamicBlur || hazeState == null -> Modifier.background(container)
                 else -> Modifier.optimizedHazeEffect(
@@ -552,7 +563,11 @@ private fun artworkPageSurface(
         // Keep the same explicit hairline as FloatingBottomBar. Liquid glass
         // also has its refractive highlight, but the navbar retains this edge
         // so these surfaces do as well.
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        .border(
+            width = if (isMaterialUi) 0.75.dp else GLASS_EDGE_WIDTH,
+            color = if (isMaterialUi) m3Border else GLASS_EDGE_COLOR,
+            shape = shape,
+        )
 }
 
 /**
@@ -677,12 +692,19 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
         ) {
             val indicatorModifier = Modifier.size(22.dp)
             if (refreshing) {
-                CircularProgressIndicator(
-                    modifier = indicatorModifier,
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.5.dp,
-                    strokeCap = StrokeCap.Round,
-                )
+                if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                    ExpressiveLoadingIndicator(
+                        size = 24.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    CircularProgressIndicator(
+                        modifier = indicatorModifier,
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.5.dp,
+                        strokeCap = StrokeCap.Round,
+                    )
+                }
             } else {
                 CircularProgressIndicator(
                     progress = { (currentFraction() * 0.8f).coerceIn(0f, 0.8f) },
