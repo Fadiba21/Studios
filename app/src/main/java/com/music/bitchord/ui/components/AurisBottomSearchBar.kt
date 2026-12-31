@@ -262,6 +262,22 @@ fun AurisBottomSearchBar(
                                     .liquidGlass(shape = pillShape),
                                 autoMixArtwork = autoMixArtwork,
                             )
+                        } else if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                            MaterialYouMiniPlayer(
+                                song = song,
+                                isPlaying = isPlaying,
+                                isLoading = isLoading,
+                                onPlayPause = onPlayPause,
+                                onNext = onNext,
+                                onPrevious = onPrevious,
+                                onExpand = onExpandPlayer,
+                                controlsLocked = controlsLocked,
+                                onBlockedControl = onBlockedControl,
+                                dock = dock,
+                                pull = pull,
+                                modifier = Modifier.weight(1f),
+                                autoMixArtwork = autoMixArtwork,
+                            )
                         } else if (hazeState != null) {
                             MiniPlayer(
                                 song = song,
@@ -434,6 +450,22 @@ fun AurisBottomSearchBar(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .liquidGlass(shape = pillShape),
+                                        autoMixArtwork = autoMixArtwork,
+                                    )
+                                } else if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                                    MaterialYouMiniPlayer(
+                                        song = current,
+                                        isPlaying = isPlaying,
+                                        isLoading = isLoading,
+                                        onPlayPause = onPlayPause,
+                                        onNext = onNext,
+                                        onPrevious = onPrevious,
+                                        onExpand = onExpandPlayer,
+                                        controlsLocked = controlsLocked,
+                                        onBlockedControl = onBlockedControl,
+                                        dock = dock,
+                                        pull = pull,
+                                        modifier = Modifier.fillMaxWidth(),
                                         autoMixArtwork = autoMixArtwork,
                                     )
                                 } else if (hazeState != null) {

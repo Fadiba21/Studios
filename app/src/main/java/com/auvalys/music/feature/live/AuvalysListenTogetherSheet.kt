@@ -582,6 +582,33 @@ fun AuvalysRadioListenTogetherSection() {
         }
     }
 
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val m3Scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val cardBorder = if (isMaterialUi) {
+        Modifier
+    } else {
+        Modifier.border(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
+            ),
+            RoundedCornerShape(28.dp),
+        )
+    }
+    val cardBgModifier = if (isMaterialUi) {
+        Modifier.background(m3Scheme.surfaceContainerHigh)
+    } else {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(Color(0xFF14151B), Color(0xFF0A0B0F)),
+            ),
+        )
+    }
+    val ltFg = if (isMaterialUi) m3Scheme.onSurface else Color.White
+    val ltMuted = if (isMaterialUi) m3Scheme.onSurfaceVariant else MonoMuted
+    val ltSurface = if (isMaterialUi) m3Scheme.surfaceContainer else MonoSurface
+    val ltSurfaceHigh = if (isMaterialUi) m3Scheme.surfaceContainerHighest else MonoSurfaceHigh
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -591,18 +618,8 @@ fun AuvalysRadioListenTogetherSection() {
                 if (isV2) {
                     Modifier
                         .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF14151B), Color(0xFF0A0B0F)),
-                            ),
-                        )
-                        .border(
-                            1.dp,
-                            Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
-                            ),
-                            RoundedCornerShape(28.dp),
-                        )
+                        .then(cardBgModifier)
+                        .then(cardBorder)
                         .padding(16.dp)
                 } else {
                     Modifier
@@ -626,11 +643,16 @@ fun AuvalysRadioListenTogetherSection() {
                         modifier = Modifier
                             .size(30.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                            .background(if (isMaterialUi) m3Scheme.secondaryContainer else Color.White.copy(alpha = 0.10f))
+                            .then(
+                                if (isMaterialUi) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        MochyLiveWaveBars(active = true, color = Color.White)
+                        MochyLiveWaveBars(
+                            active = true,
+                            color = if (isMaterialUi) m3Scheme.onSecondaryContainer else Color.White,
+                        )
                     }
                 }
                 Column {
@@ -638,14 +660,14 @@ fun AuvalysRadioListenTogetherSection() {
                         text = "Listen Together",
                         fontSize = if (isV2) 21.sp else 22.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = ltFg,
                     )
                     if (isV2 && onlineCount > 0) {
                         Text(
                             text = "$onlineCount live now",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.56f),
+                            color = ltMuted,
                         )
                     }
                 }
@@ -655,7 +677,7 @@ fun AuvalysRadioListenTogetherSection() {
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(MonoSurface)
+                        .background(ltSurface)
                         .clickable { showEditNameDialog = true }
                         .padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -666,24 +688,30 @@ fun AuvalysRadioListenTogetherSection() {
                         text = if (acc.isGuest) "${acc.name} · Guest" else acc.name,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = ltFg,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.widthIn(max = 135.dp),
                     )
-                    Icon(Icons.Rounded.Edit, "Edit name", tint = MonoMuted, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Edit, "Edit name", tint = ltMuted, modifier = Modifier.size(14.dp))
                 }
             }
         }
 
-        // Segmented Toggle: V1 Monochrome or V2 Mochy Floating Pill
+        // Segmented Toggle: V1 Monochrome, V2 Mochy Floating Pill, or Material UI Tonal Pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(if (isV2) CircleShape else RoundedCornerShape(14.dp))
-                .background(if (isV2) Color(0xFF0A0B0F) else MonoSurface)
+                .background(
+                    when {
+                        isMaterialUi -> m3Scheme.surfaceContainerHighest
+                        isV2 -> Color(0xFF0A0B0F)
+                        else -> MonoSurface
+                    },
+                )
                 .then(
-                    if (isV2) Modifier.border(1.dp, Color.White.copy(alpha = 0.09f), CircleShape) else Modifier
+                    if (isV2 && !isMaterialUi) Modifier.border(1.dp, Color.White.copy(alpha = 0.09f), CircleShape) else Modifier
                 )
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -692,6 +720,7 @@ fun AuvalysRadioListenTogetherSection() {
                 val selected = selectedTab == idx
                 val bg by animateColorAsState(
                     targetValue = when {
+                        isMaterialUi && selected -> m3Scheme.primaryContainer
                         isV2 && selected -> Color.White
                         selected -> MonoSurfaceHover
                         else -> Color.Transparent
@@ -701,6 +730,8 @@ fun AuvalysRadioListenTogetherSection() {
                 )
                 val fg by animateColorAsState(
                     targetValue = when {
+                        isMaterialUi && selected -> m3Scheme.onPrimaryContainer
+                        isMaterialUi -> m3Scheme.onSurfaceVariant
                         isV2 && selected -> Color(0xFF0B0B0E)
                         selected -> Color.White
                         else -> MonoMuted
@@ -732,15 +763,15 @@ fun AuvalysRadioListenTogetherSection() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MonoSurfaceHigh)
+                        .background(ltSurfaceHigh)
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(err, fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
+                    Text(err, fontSize = 12.sp, color = ltFg.copy(alpha = 0.88f), modifier = Modifier.weight(1f))
                     Icon(
                         Icons.Rounded.Close,
                         null,
-                        tint = MonoMuted,
+                        tint = ltMuted,
                         modifier = Modifier.size(16.dp).clickable { AuvalysLiveClient.clearError() },
                     )
                 }
@@ -772,7 +803,7 @@ fun AuvalysRadioListenTogetherSection() {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(18.dp))
-                                    .background(MonoSurfaceHigh),
+                                    .background(ltSurfaceHigh),
                                 onClick = { AuvalysLiveClient.showSheet.value = true },
                             ) {
                                 Row(
@@ -781,34 +812,38 @@ fun AuvalysRadioListenTogetherSection() {
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(Icons.Rounded.Radio, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Radio, null, tint = if (isMaterialUi) m3Scheme.primary else Color.White, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("Your room", fontSize = 11.5.sp, color = MonoMuted)
+                                        Text("Your room", fontSize = 11.5.sp, color = ltMuted)
                                         Text(
                                             room.name,
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White,
+                                            color = ltFg,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    Text("${room.members.size} listeners", fontSize = 12.sp, color = MonoMuted)
+                                    Text("${room.members.size} listeners", fontSize = 12.sp, color = ltMuted)
                                     Spacer(Modifier.width(4.dp))
-                                    Icon(Icons.Rounded.ChevronRight, null, tint = MonoMuted, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.ChevronRight, null, tint = ltMuted, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                     }
 
-                    // Action Pills: Sign in / Guest Mode OR Create / Join (enlarged scale++)
+                    // Action Pills: Sign in / Guest Mode OR Create / Join
+                    val primaryBtnBg = if (isMaterialUi) m3Scheme.primary else Color.White
+                    val primaryBtnFg = if (isMaterialUi) m3Scheme.onPrimary else Color.Black
+                    val secondaryBtnBg = if (isMaterialUi) m3Scheme.secondaryContainer else MonoSurfaceHigh
+                    val secondaryBtnFg = if (isMaterialUi) m3Scheme.onSecondaryContainer else Color.White
                     if (account == null) {
                         MonoSpringButton(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(Color.White),
+                                .background(primaryBtnBg),
                             onClick = { AuvalysLiveClient.startGoogleSignIn(context) },
                         ) {
                             Row(
@@ -816,16 +851,16 @@ fun AuvalysRadioListenTogetherSection() {
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.Person, null, tint = Color.Black, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Person, null, tint = primaryBtnFg, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Sign in with Google", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                                Text("Sign in with Google", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = primaryBtnFg)
                             }
                         }
                         MonoSpringButton(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(MonoSurfaceHigh),
+                                .background(secondaryBtnBg),
                             onClick = { showGuestDialog = true },
                         ) {
                             Row(
@@ -833,9 +868,9 @@ fun AuvalysRadioListenTogetherSection() {
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.Groups, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Groups, null, tint = secondaryBtnFg, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Continue as Guest", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                Text("Continue as Guest", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = secondaryBtnFg)
                             }
                         }
                     } else {
@@ -843,7 +878,7 @@ fun AuvalysRadioListenTogetherSection() {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(Color.White),
+                                .background(primaryBtnBg),
                             onClick = {
                                 if (account?.username.isNullOrBlank()) {
                                     AuvalysLiveClient.showSheet.value = true
@@ -857,16 +892,16 @@ fun AuvalysRadioListenTogetherSection() {
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.Add, null, tint = Color.Black, modifier = Modifier.size(21.dp))
+                                Icon(Icons.Rounded.Add, null, tint = primaryBtnFg, modifier = Modifier.size(21.dp))
                                 Spacer(Modifier.width(7.dp))
-                                Text("Create a room", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                                Text("Create a room", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = primaryBtnFg)
                             }
                         }
                         MonoSpringButton(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(MonoSurface),
+                                .background(if (isMaterialUi) m3Scheme.secondaryContainer else MonoSurface),
                             onClick = {
                                 if (account?.username.isNullOrBlank()) {
                                     AuvalysLiveClient.showSheet.value = true
@@ -880,9 +915,9 @@ fun AuvalysRadioListenTogetherSection() {
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.QrCode, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.QrCode, null, tint = secondaryBtnFg, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Join with a code", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                Text("Join with a code", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = secondaryBtnFg)
                             }
                         }
                     }
@@ -898,16 +933,16 @@ fun AuvalysRadioListenTogetherSection() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("Active rooms", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MonoMuted)
+                            Text("Active rooms", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ltMuted)
                             if (roomsLoading) {
-                                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.6.dp, color = MonoMuted)
+                                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.6.dp, color = ltMuted)
                             }
                         }
                         if (publicRooms.size > 1) {
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(MonoSurface)
+                                    .background(ltSurface)
                                     .clickable { isExpanded = !isExpanded }
                                     .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -917,12 +952,12 @@ fun AuvalysRadioListenTogetherSection() {
                                     text = if (isExpanded) "Less" else "More",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color.White.copy(alpha = 0.80f),
+                                    color = ltFg.copy(alpha = 0.85f),
                                 )
                                 Icon(
                                     imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.80f),
+                                    tint = ltFg.copy(alpha = 0.85f),
                                     modifier = Modifier.size(15.dp),
                                 )
                             }
@@ -934,11 +969,11 @@ fun AuvalysRadioListenTogetherSection() {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MonoSurface)
+                                .background(ltSurface)
                                 .padding(vertical = 18.dp, horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("No public rooms right now — create one above", fontSize = 12.5.sp, color = MonoMuted)
+                            Text("No public rooms right now — create one above", fontSize = 12.5.sp, color = ltMuted)
                         }
                     } else {
                         val pageSize = if (isExpanded) 7 else 1
@@ -1113,19 +1148,21 @@ private fun MonoPublicRoomRow(
     onClick: () -> Unit,
 ) {
     val isV2 by SpotifyModState.uiStyleV2.collectAsStateWithLifecycle()
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val cardShape = if (isV2) RoundedCornerShape(22.dp) else RoundedCornerShape(16.dp)
     MonoSpringButton(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
             .then(
-                if (isV2) {
-                    Modifier
+                when {
+                    isMaterialUi -> Modifier.background(scheme.surfaceContainer)
+                    isV2 -> Modifier
                         .background(Brush.horizontalGradient(listOf(Color(0xFF20222C), Color(0xFF15161D))))
                         .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
-                } else {
-                    Modifier.background(MonoSurface)
-                }
+                    else -> Modifier.background(MonoSurface)
+                },
             ),
         onClick = onClick,
     ) {
@@ -1139,8 +1176,8 @@ private fun MonoPublicRoomRow(
                 modifier = Modifier
                     .size(if (isV2) 58.dp else 54.dp)
                     .clip(RoundedCornerShape(if (isV2) 16.dp else 12.dp))
-                    .background(MonoSurfaceHigh)
-                    .then(if (isV2) Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp)) else Modifier),
+                    .background(if (isMaterialUi) scheme.surfaceContainerHighest else MonoSurfaceHigh)
+                    .then(if (isV2 && !isMaterialUi) Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp)) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!room.songThumb.isNullOrBlank()) {
@@ -1151,7 +1188,7 @@ private fun MonoPublicRoomRow(
                         modifier = Modifier.size(if (isV2) 58.dp else 54.dp),
                     )
                 } else {
-                    Icon(Icons.Rounded.MusicNote, null, tint = MonoMuted, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Rounded.MusicNote, null, tint = if (isMaterialUi) scheme.onSurfaceVariant else MonoMuted, modifier = Modifier.size(24.dp))
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -1160,7 +1197,7 @@ private fun MonoPublicRoomRow(
                     text = room.name,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = if (isMaterialUi) scheme.onSurface else Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1168,7 +1205,7 @@ private fun MonoPublicRoomRow(
                 Text(
                     text = if (isV2) room.hostName else "${room.hostName} • ${room.members} listeners",
                     fontSize = 13.sp,
-                    color = MonoMuted,
+                    color = if (isMaterialUi) scheme.onSurfaceVariant else MonoMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1177,18 +1214,18 @@ private fun MonoPublicRoomRow(
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                        .background(if (isMaterialUi) scheme.secondaryContainer else Color.White.copy(alpha = 0.10f))
+                        .then(if (isMaterialUi) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    MochyLiveWaveBars(active = true, color = Color.White)
+                    MochyLiveWaveBars(active = true, color = if (isMaterialUi) scheme.onSecondaryContainer else Color.White)
                     Text(
                         text = "${room.members}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = if (isMaterialUi) scheme.onSecondaryContainer else Color.White,
                     )
                 }
             }
@@ -1208,6 +1245,8 @@ private fun MonoGlobalChatCard(
     onExpandFullScreen: () -> Unit,
 ) {
     val isV2 by SpotifyModState.uiStyleV2.collectAsStateWithLifecycle()
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     var draft by remember { mutableStateOf("") }
     var replyingTo by remember { mutableStateOf<AuvalysChatMessage?>(null) }
     val chatShape = if (isV2) RoundedCornerShape(24.dp) else RoundedCornerShape(18.dp)
@@ -1216,13 +1255,13 @@ private fun MonoGlobalChatCard(
             .fillMaxWidth()
             .clip(chatShape)
             .then(
-                if (isV2) {
-                    Modifier
+                when {
+                    isMaterialUi -> Modifier.background(scheme.surfaceContainer)
+                    isV2 -> Modifier
                         .background(Brush.verticalGradient(listOf(Color(0xFF1C1E26), Color(0xFF121319))))
                         .border(1.dp, Color.White.copy(alpha = 0.11f), chatShape)
-                } else {
-                    Modifier.background(MonoSurface)
-                }
+                    else -> Modifier.background(MonoSurface)
+                },
             )
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1235,17 +1274,17 @@ private fun MonoGlobalChatCard(
             Text(
                 text = if (onlineCount > 0) "$onlineCount people online" else "Public chat",
                 fontSize = 12.sp,
-                color = MonoMuted,
+                color = if (isMaterialUi) scheme.onSurfaceVariant else MonoMuted,
             )
             Box(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(MonoSurfaceHigh)
+                    .background(if (isMaterialUi) scheme.secondaryContainer else MonoSurfaceHigh)
                     .clickable(onClick = onExpandFullScreen),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.OpenInFull, "Expand Global Chat", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.OpenInFull, "Expand Global Chat", tint = if (isMaterialUi) scheme.onSecondaryContainer else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
             }
         }
         SmartChatList(

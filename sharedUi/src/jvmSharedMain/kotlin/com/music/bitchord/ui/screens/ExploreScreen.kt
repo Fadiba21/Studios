@@ -222,6 +222,7 @@ private fun MoodGenreCard(
         ),
         label = "mood_card_press_scale",
     )
+    val cardShape = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) MOOD_CARD_SHAPE_M3 else MOOD_CARD_SHAPE
     MoodGenreSleeve(
         item = item,
         modifier = modifier
@@ -231,7 +232,7 @@ private fun MoodGenreCard(
             }
             .materialSharedBounds(key = "mood_${item.browseId}|${item.params}")
             .aspectRatio(MOOD_CARD_ASPECT)
-            .clip(MOOD_CARD_SHAPE)
+            .clip(cardShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.foundation.LocalIndication.current,
@@ -347,6 +348,7 @@ private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() an
 private val MOOD_SPACING = 12.dp
 
 private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
+private val MOOD_CARD_SHAPE_M3 = RoundedCornerShape(22.dp)
 
 /** Width over height; a two-column phone row lands at about 100dp tall. */
 const val MOOD_CARD_ASPECT = 1.72f

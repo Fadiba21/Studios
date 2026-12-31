@@ -10,8 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.theme.LocalMaterialUiEnabled
 
 /**
  * The iOS 26 switch: a wide green capsule and a white pill of a thumb, which
@@ -68,6 +75,38 @@ fun IosSwitch(
     enabled: Boolean = true,
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
 ) {
+    if (LocalMaterialUiEnabled.current) {
+        val haptics = rememberHaptics()
+        var settled by remember { mutableStateOf(false) }
+        LaunchedEffect(checked) {
+            if (settled) haptics.play(if (checked) Haptic.ToggleOn else Haptic.ToggleOff)
+            settled = true
+        }
+        val scheme = MaterialTheme.colorScheme
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+            thumbContent = {
+                Icon(
+                    imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = scheme.onPrimary,
+                checkedTrackColor = scheme.primary,
+                checkedIconColor = scheme.primary,
+                uncheckedThumbColor = scheme.outline,
+                uncheckedTrackColor = scheme.surfaceContainerHighest,
+                uncheckedBorderColor = scheme.outline,
+                uncheckedIconColor = scheme.surfaceContainerHighest,
+            ),
+        )
+        return
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val alpha = if (enabled) 1f else 0.38f
     val grey = if (dark) Color(0xFF8E8E93) else Color(0xFFAEAEB2)

@@ -252,13 +252,18 @@ internal fun MochyGridSectionHeader(
     text: String,
     topPadding: Dp = 22.dp,
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
     val isDark = isMochySettingsDark()
     Text(
         text = text,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
+        fontWeight = if (isMaterialUi) FontWeight.SemiBold else FontWeight.Medium,
+        fontSize = if (isMaterialUi) 13.5.sp else 14.sp,
         lineHeight = 18.sp,
-        color = if (isDark) Color(0xFFAEAEB2) else Color(0xFF6E6E73),
+        color = when {
+            isMaterialUi -> MaterialTheme.colorScheme.primary
+            isDark -> Color(0xFFAEAEB2)
+            else -> Color(0xFF6E6E73)
+        },
         modifier = Modifier
             .mochySettingsSiblingZoom()
             .padding(top = topPadding, bottom = 10.dp),
@@ -279,25 +284,35 @@ internal fun MochySettingsCard(
     modifier: Modifier = Modifier,
     artwork: @Composable BoxScope.() -> Unit = {},
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val isDark = isMochySettingsDark()
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 500f),
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
         label = "mochyCardPress",
     )
     val bgColor = when {
+        isMaterialUi && selected -> scheme.primaryContainer
+        isMaterialUi -> scheme.surfaceContainerHigh
         isDark && selected -> Color(0xFF2B2B2F)
         isDark -> Color(0xFF171718)
         selected -> Color(0xFFE5E5EA)
         else -> Color(0xFFF2F2F7)
     }
-    val fgColor = MaterialTheme.colorScheme.onSurface
+    val fgColor = when {
+        isMaterialUi && selected -> scheme.onPrimaryContainer
+        isMaterialUi -> scheme.onSurface
+        else -> scheme.onSurface
+    }
     val isMorphing = com.music.bitchord.ui.components.LocalSharedTransitionScope.current?.isTransitionActive == true
     val isTappedCard = transformKey != null && transformKey == MochySettingsTransition.pendingKey
-    val shape = remember { RoundedCornerShape(MochySettingsCardCornerRadius) }
+    val shape = remember(isMaterialUi) {
+        RoundedCornerShape(if (isMaterialUi) 24.dp else MochySettingsCardCornerRadius)
+    }
 
     Box(
         modifier = modifier
@@ -305,7 +320,7 @@ internal fun MochySettingsCard(
             .mochySettingsSiblingZoom(keepUnscaled = isTappedCard)
             .mochyCardTransformSource(
                 key = transformKey,
-                cornerRadius = MochySettingsCardCornerRadius,
+                cornerRadius = if (isMaterialUi) 24.dp else MochySettingsCardCornerRadius,
             )
             .graphicsLayer {
                 val s = if (isMorphing || isTappedCard) 1f else pressScale.value
@@ -320,10 +335,10 @@ internal fun MochySettingsCard(
             .clip(shape)
             .background(bgColor)
             .then(
-                if (selected) {
-                    Modifier.border(1.dp, fgColor.copy(alpha = 0.14f), shape)
-                } else {
-                    Modifier.border(0.6.dp, fgColor.copy(alpha = if (isDark) 0.05f else 0.07f), shape)
+                when {
+                    isMaterialUi -> Modifier
+                    selected -> Modifier.border(1.dp, fgColor.copy(alpha = 0.14f), shape)
+                    else -> Modifier.border(0.6.dp, fgColor.copy(alpha = if (isDark) 0.05f else 0.07f), shape)
                 },
             )
             .clickable(interactionSource = interaction, indication = null) {
@@ -332,26 +347,47 @@ internal fun MochySettingsCard(
                 onClick()
             },
     ) {
-        artwork()
+        if (!isMaterialUi) {
+            artwork()
+        } else {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 14.dp, top = 14.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) scheme.primary else scheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) scheme.onPrimary else scheme.onSecondaryContainer,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 16.dp, end = 16.dp, bottom = 15.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = fgColor,
-                modifier = Modifier.size(19.dp),
-            )
-            Spacer(modifier = Modifier.height(7.dp))
+            if (!isMaterialUi) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = fgColor,
+                    modifier = Modifier.size(19.dp),
+                )
+                Spacer(modifier = Modifier.height(7.dp))
+            }
             Text(
                 text = title,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (isMaterialUi) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 14.5.sp,
                 lineHeight = 18.sp,
-                color = fgColor.copy(alpha = 0.94f),
-                maxLines = 1,
+                color = fgColor.copy(alpha = 0.96f),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -374,23 +410,30 @@ internal fun MochyAppearanceBentoCard(
     subtitle: String? = null,
     artwork: @Composable BoxScope.() -> Unit = {},
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val isDark = isMochySettingsDark()
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 500f),
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
         label = "mochyAppBentoPress",
     )
     val bgColor = when {
+        isMaterialUi && selected -> scheme.primaryContainer
+        isMaterialUi -> scheme.surfaceContainerHigh
         isDark && selected -> Color(0xFF28282E)
         isDark -> Color(0xFF171718)
         selected -> Color(0xFFE3E3E9)
         else -> Color(0xFFF2F2F7)
     }
-    val fgColor = MaterialTheme.colorScheme.onSurface
-    val shape = remember { RoundedCornerShape(22.dp) }
+    val fgColor = when {
+        isMaterialUi && selected -> scheme.onPrimaryContainer
+        else -> scheme.onSurface
+    }
+    val shape = remember(isMaterialUi) { RoundedCornerShape(if (isMaterialUi) 24.dp else 22.dp) }
 
     Box(
         modifier = modifier
@@ -402,17 +445,19 @@ internal fun MochyAppearanceBentoCard(
             }
             .clip(shape)
             .background(bgColor)
-            .border(
-                width = if (selected) 1.15.dp else 0.6.dp,
-                color = fgColor.copy(alpha = if (selected) 0.22f else if (isDark) 0.06f else 0.08f),
-                shape = shape,
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(
+                    width = if (selected) 1.15.dp else 0.6.dp,
+                    color = fgColor.copy(alpha = if (selected) 0.22f else if (isDark) 0.06f else 0.08f),
+                    shape = shape,
+                ),
             )
             .clickable(interactionSource = interaction, indication = null) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             },
     ) {
-        artwork()
+        if (!isMaterialUi) artwork()
         if (!badge.isNullOrBlank()) {
             Box(
                 modifier = Modifier
@@ -500,6 +545,8 @@ internal fun MochySettingsViewToggle(
         label = "mochyViewPill",
     )
 
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -510,7 +557,13 @@ internal fun MochySettingsViewToggle(
             modifier = Modifier
                 .size(width = pillWidth, height = pillHeight)
                 .clip(pillShape)
-                .background(if (isDark) Color(0xFF232325) else Color(0xFFE5E5EA)),
+                .background(
+                    when {
+                        isMaterialUi -> scheme.surfaceContainerHighest
+                        isDark -> Color(0xFF232325)
+                        else -> Color(0xFFE5E5EA)
+                    },
+                ),
         ) {
             Box(
                 modifier = Modifier
@@ -518,7 +571,13 @@ internal fun MochySettingsViewToggle(
                     .size(width = segmentWidth, height = pillHeight - innerPad * 2)
                     .graphicsLayer { translationX = slideFraction.value * size.width }
                     .clip(thumbShape)
-                    .background(if (isDark) Color(0xFF3E3E42) else Color.White),
+                    .background(
+                        when {
+                            isMaterialUi -> scheme.primaryContainer
+                            isDark -> Color(0xFF3E3E42)
+                            else -> Color.White
+                        },
+                    ),
             )
             Box(
                 modifier = Modifier

@@ -618,19 +618,21 @@ private const val LOGO_ASPECT = 730f / 484f
  */
 @Composable
 internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
     Row(
         modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+            .padding(horizontal = PAGE_GUTTER, vertical = if (isMaterialUi) 12.dp else 10.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = if (isMaterialUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                color = if (isMaterialUi) scheme.onSurface else scheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -638,21 +640,38 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 Text(
                     text = displaySubtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         if (onShowAll != null) {
-            Text(
-                text = stringResource(Res.string.show_all),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-            )
+            if (isMaterialUi) {
+                Box(
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .clip(CircleShape)
+                        .background(scheme.secondaryContainer)
+                        .clickable(onClick = onShowAll)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.show_all),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSecondaryContainer,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(Res.string.show_all),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.primary,
+                    modifier = Modifier
+                        .clickable(onClick = onShowAll)
+                        .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                )
+            }
         }
     }
 }

@@ -858,9 +858,56 @@ fun SignInBanner(
      */
     motion: Boolean = true,
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.98f else 1f, spring(stiffness = 900f), label = "signInScale")
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.72f, stiffness = 500f), label = "signInScale")
+    if (isMaterialUi) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.surfaceContainerHigh)
+                .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
+        ) {
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {
+                Text(
+                    text = stringResource(Res.string.sign_in_youtube_music),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface,
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(scheme.primary)
+                        .padding(start = 16.dp, end = 22.dp, top = 11.dp, bottom = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_google_g),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(Res.string.sign_in_with_google),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onPrimary,
+                    )
+                }
+            }
+        }
+        return
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()

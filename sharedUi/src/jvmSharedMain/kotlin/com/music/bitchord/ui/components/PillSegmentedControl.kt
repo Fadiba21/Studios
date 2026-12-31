@@ -71,10 +71,24 @@ fun PillSegmentedControl(
     val density = LocalDensity.current
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
-    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val pillColor = if (light) Color.White else DARK_PILL
-    val labelColor = if (light) Color.Black else Color.White
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.surface.luminance() > 0.5f
+    val trackColor = when {
+        isMaterialUi -> scheme.surfaceContainerHighest
+        else -> TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
+    }
+    val pillColor = when {
+        isMaterialUi -> scheme.primaryContainer
+        light -> Color.White
+        else -> DARK_PILL
+    }
+    val labelColor = when {
+        isMaterialUi -> scheme.onSurfaceVariant
+        light -> Color.Black
+        else -> Color.White
+    }
+    val selectedLabelColor = if (isMaterialUi) scheme.onPrimaryContainer else labelColor
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val selected = selectedIndex.takeIf { it in options.indices }
 
@@ -182,7 +196,11 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = if (index in disabled) labelColor.copy(alpha = DISABLED_LABEL_ALPHA) else labelColor,
+                            color = when {
+                                index in disabled -> labelColor.copy(alpha = DISABLED_LABEL_ALPHA)
+                                index == selected -> selectedLabelColor
+                                else -> labelColor
+                            },
                             maxLines = 1,
                             softWrap = false,
                         )

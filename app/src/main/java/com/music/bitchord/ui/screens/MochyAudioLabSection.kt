@@ -416,10 +416,11 @@ fun MochyAudioLabModal() {
             }
         }
 
+        val isMaterialUiModal = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(if (isMaterialUiModal) androidx.compose.material3.MaterialTheme.colorScheme.background else Color.Black),
         ) {
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 AnimatedContent(
@@ -1267,19 +1268,33 @@ private fun MochyBigHubCard(
     modifier: Modifier = Modifier,
     sketch: @Composable BoxScope.() -> Unit,
 ) {
-    val isDark = androidx.compose.material3.MaterialTheme.colorScheme.background.let {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val isDark = scheme.background.let {
         it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
     }
-    val cardBg = if (isDark) MochyLabColors.HubCard else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
-    val fg = if (isDark) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(26.dp)
+    val cardBg = when {
+        isMaterialUi && on -> scheme.primaryContainer
+        isMaterialUi -> scheme.surfaceContainerHigh
+        isDark -> MochyLabColors.HubCard
+        else -> scheme.surfaceVariant
+    }
+    val fg = when {
+        isMaterialUi && on -> scheme.onPrimaryContainer
+        isMaterialUi -> scheme.onSurface
+        isDark -> Color.White
+        else -> scheme.onSurface
+    }
+    val shape = RoundedCornerShape(if (isMaterialUi) 28.dp else 26.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 128.dp)
             .clip(shape)
             .background(cardBg)
-            .border(1.dp, fg.copy(alpha = if (isDark) 0.06f else 0.09f), shape)
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(1.dp, fg.copy(alpha = if (isDark) 0.06f else 0.09f), shape),
+            )
             .clickable(onClick = onClick),
     ) {
         Box(Modifier.matchParentSize()) { sketch() }
@@ -1299,19 +1314,31 @@ private fun MochySmallHubCard(
     modifier: Modifier = Modifier,
     sketch: @Composable BoxScope.() -> Unit,
 ) {
-    val isDark = androidx.compose.material3.MaterialTheme.colorScheme.background.let {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val isDark = scheme.background.let {
         it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
     }
-    val cardBg = if (isDark) MochyLabColors.HubCard else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
-    val fg = if (isDark) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(20.dp)
+    val cardBg = when {
+        isMaterialUi -> scheme.surfaceContainerHigh
+        isDark -> MochyLabColors.HubCard
+        else -> scheme.surfaceVariant
+    }
+    val fg = when {
+        isMaterialUi -> scheme.onSurface
+        isDark -> Color.White
+        else -> scheme.onSurface
+    }
+    val shape = RoundedCornerShape(if (isMaterialUi) 22.dp else 20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 62.dp)
             .clip(shape)
             .background(cardBg)
-            .border(1.dp, fg.copy(alpha = if (isDark) 0.05f else 0.08f), shape)
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(1.dp, fg.copy(alpha = if (isDark) 0.05f else 0.08f), shape),
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1322,7 +1349,7 @@ private fun MochySmallHubCard(
                 text = status.uppercase(),
                 fontFamily = FontFamily.Monospace,
                 fontSize = 9.sp,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isMaterialUi) scheme.primary else scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1332,16 +1359,39 @@ private fun MochySmallHubCard(
 
 @Composable
 private fun MochyStatusLine(status: String, on: Boolean, modifier: Modifier = Modifier) {
-    val dot by animateColorAsState(if (on) MochyLabColors.ActiveDot else MochyLabColors.Faint, tween(300), label = "dot")
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val onDot = if (isMaterialUi) scheme.primary else MochyLabColors.ActiveDot
+    val offDot = if (isMaterialUi) scheme.outline else MochyLabColors.Faint
+    val dot by animateColorAsState(if (on) onDot else offDot, tween(300), label = "dot")
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
         Spacer(Modifier.width(8.dp))
-        Text(status, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Color(0xFF8A8A8E), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = status,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            color = when {
+                isMaterialUi && on -> scheme.onPrimaryContainer.copy(alpha = 0.85f)
+                isMaterialUi -> scheme.onSurfaceVariant
+                else -> Color(0xFF8A8A8E)
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun BoxScope.MochyFxSketch(active: Boolean) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val strokeColor = if (isMaterialUi) {
+        if (active) scheme.primary.copy(alpha = 0.55f) else scheme.outlineVariant.copy(alpha = 0.65f)
+    } else {
+        MochyLabColors.Sketch
+    }
+    val sweepColor = if (isMaterialUi) scheme.primary else Color.White
     val measurer = rememberTextMeasurer()
     val glow by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "fxGlow")
     val time = rememberLabClock(running = active)
@@ -1354,14 +1404,14 @@ private fun BoxScope.MochyFxSketch(active: Boolean) {
         )
         val layout = measurer.measure("FX", style)
         val topLeft = Offset(size.width - layout.size.width * 0.86f, (size.height - layout.size.height) / 2f + size.height * 0.06f)
-        drawText(layout, color = MochyLabColors.Sketch, topLeft = topLeft)
+        drawText(layout, color = strokeColor, topLeft = topLeft)
         if (glow > 0.01f) {
             val sweep = (time.value * 0.35f) % 1f
             val x = topLeft.x + layout.size.width * (sweep * 1.6f - 0.3f)
             drawText(
                 layout,
                 brush = Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.85f * glow), Color.Transparent),
+                    listOf(Color.Transparent, sweepColor.copy(alpha = 0.85f * glow), Color.Transparent),
                     startX = x - 60.dp.toPx(),
                     endX = x + 60.dp.toPx(),
                 ),
@@ -1373,6 +1423,23 @@ private fun BoxScope.MochyFxSketch(active: Boolean) {
 
 @Composable
 private fun BoxScope.MochyEqualizerSketch(enabled: Boolean, low: Float, mid: Float, high: Float) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val lineCol = if (isMaterialUi) {
+        if (enabled) scheme.primary.copy(alpha = 0.55f) else scheme.outlineVariant.copy(alpha = 0.65f)
+    } else {
+        MochyLabColors.Sketch
+    }
+    val knobFill = if (isMaterialUi) {
+        if (enabled) scheme.primaryContainer else scheme.surfaceContainerHigh
+    } else {
+        MochyLabColors.HubCard
+    }
+    val knobRing = if (isMaterialUi) {
+        if (enabled) scheme.primary else scheme.outline
+    } else {
+        if (enabled) Color(0xFF9A9AA0) else MochyLabColors.Sketch
+    }
     val aLow by animateFloatAsState(low, spring(0.6f, 140f), label = "eqLow")
     val aMid by animateFloatAsState(mid, spring(0.6f, 140f), label = "eqMid")
     val aHigh by animateFloatAsState(high, spring(0.6f, 140f), label = "eqHigh")
@@ -1382,16 +1449,16 @@ private fun BoxScope.MochyEqualizerSketch(enabled: Boolean, low: Float, mid: Flo
         val panel = size.height * 1.04f
         val origin = Offset(size.width - panel * 0.78f, size.height * 0.05f)
         rotate(-14f, Offset(origin.x + panel / 2, origin.y + panel / 2)) {
-            drawRoundRect(MochyLabColors.Sketch, origin, Size(panel, panel), CornerRadius(panel * 0.2f), style = Stroke(3.2.dp.toPx()))
+            drawRoundRect(lineCol, origin, Size(panel, panel), CornerRadius(panel * 0.2f), style = Stroke(3.2.dp.toPx()))
             listOf(aLow, aMid, aHigh).forEachIndexed { i, gain ->
                 val x = origin.x + panel * (0.25f + i * 0.22f)
                 val top = origin.y + panel * 0.16f
                 val bottom = origin.y + panel * 0.84f
-                drawLine(MochyLabColors.Sketch, Offset(x, top), Offset(x, bottom), 3.6.dp.toPx(), StrokeCap.Round)
+                drawLine(lineCol, Offset(x, top), Offset(x, bottom), 3.6.dp.toPx(), StrokeCap.Round)
                 val bob = if (enabled) 2.5.dp.toPx() * sin(t * 4.5f + i * 1.8f) else 0f
                 val y = (top + bottom) / 2 - (gain / 12f) * (bottom - top) / 2 + bob
-                drawCircle(MochyLabColors.HubCard, 10.dp.toPx(), Offset(x, y))
-                drawCircle(if (enabled) Color(0xFF9A9AA0) else MochyLabColors.Sketch, 10.dp.toPx(), Offset(x, y), style = Stroke(3.6.dp.toPx()))
+                drawCircle(knobFill, 10.dp.toPx(), Offset(x, y))
+                drawCircle(knobRing, 10.dp.toPx(), Offset(x, y), style = Stroke(3.6.dp.toPx()))
             }
         }
     }
@@ -1399,6 +1466,13 @@ private fun BoxScope.MochyEqualizerSketch(enabled: Boolean, low: Float, mid: Flo
 
 @Composable
 private fun BoxScope.MochyQualitySketch(active: Boolean) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val barColor = if (isMaterialUi) {
+        if (active) scheme.primary.copy(alpha = 0.75f) else scheme.outlineVariant.copy(alpha = 0.70f)
+    } else {
+        if (active) Color(0xFF9A9AA2) else MochyLabColors.Sketch
+    }
     val res by animateFloatAsState(if (active) 0.9f else 0.45f, tween(500), label = "qRes")
     Canvas(Modifier.fillMaxHeight().width(116.dp).align(Alignment.CenterEnd).padding(end = 14.dp)) {
         val step = (5f - 3.2f * res).dp.toPx()
@@ -1408,7 +1482,7 @@ private fun BoxScope.MochyQualitySketch(active: Boolean) {
             val a = (0.35f + 0.35f * sin(p * 23f) + 0.28f * sin(p * 57f + 1f)).coerceIn(0f, 1f) * (1f - p * 0.55f)
             val h = a * size.height * 0.72f
             drawLine(
-                color = if (active) Color(0xFF9A9AA2) else MochyLabColors.Sketch,
+                color = barColor,
                 start = Offset(x, (size.height - h) / 2f),
                 end = Offset(x, (size.height + h) / 2f),
                 strokeWidth = 1.6.dp.toPx(),
@@ -1421,6 +1495,14 @@ private fun BoxScope.MochyQualitySketch(active: Boolean) {
 
 @Composable
 private fun BoxScope.MochyTransitionSketch(active: Boolean) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val c1 = if (isMaterialUi) {
+        if (active) scheme.primary else scheme.outlineVariant
+    } else {
+        if (active) Color(0xFF9A9AA2) else MochyLabColors.Sketch
+    }
+    val c2 = if (isMaterialUi) scheme.tertiary.copy(alpha = 0.65f) else MochyLabColors.Sketch.copy(alpha = 0.6f)
     Canvas(Modifier.fillMaxHeight().width(110.dp).align(Alignment.CenterEnd).padding(end = 14.dp)) {
         val cy = size.height / 2f
         val p1 = Path().apply {
@@ -1431,20 +1513,24 @@ private fun BoxScope.MochyTransitionSketch(active: Boolean) {
             moveTo(0f, cy - 10.dp.toPx())
             cubicTo(size.width * 0.35f, cy - 10.dp.toPx(), size.width * 0.65f, cy + 10.dp.toPx(), size.width, cy + 10.dp.toPx())
         }
-        drawPath(p1, if (active) Color(0xFF9A9AA2) else MochyLabColors.Sketch, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-        drawPath(p2, MochyLabColors.Sketch.copy(alpha = 0.6f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(p1, c1, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(p2, c2, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
 @Composable
 private fun MochyLabCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(if (isMaterialUi) 28.dp else 26.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MochyLabColors.Card)
-            .border(1.dp, Color.White.copy(alpha = 0.05f), shape)
+            .background(if (isMaterialUi) scheme.surfaceContainerHigh else MochyLabColors.Card)
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.05f), shape),
+            )
             .padding(padding),
         content = content,
     )
@@ -1452,14 +1538,16 @@ private fun MochyLabCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, con
 
 @Composable
 private fun MochyLabStage(modifier: Modifier = Modifier, height: Dp = 132.dp, content: @Composable BoxScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(if (isMaterialUi) 20.dp else 18.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(shape)
-            .background(MochyLabColors.Stage)
-            .border(1.dp, MochyLabColors.StageLine, shape),
+            .background(if (isMaterialUi) scheme.surfaceContainer else MochyLabColors.Stage)
+            .border(1.dp, if (isMaterialUi) scheme.outlineVariant.copy(alpha = 0.4f) else MochyLabColors.StageLine, shape),
         content = content,
     )
 }

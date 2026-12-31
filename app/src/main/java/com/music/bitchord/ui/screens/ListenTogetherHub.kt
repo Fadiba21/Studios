@@ -126,11 +126,29 @@ fun ListenTogetherHubScreen(
         }
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val cardColor = if (isDark) Color(0xFF171718) else Color(0xFFFFFFFF)
-    val pillColor = if (isDark) Color(0xFF222225) else Color(0xFFECECF1)
-    val primaryText = if (isDark) Color(0xFFF4F4F5) else Color(0xFF111113)
-    val secondaryText = if (isDark) Color(0xFF98989F) else Color(0xFF6C6C73)
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.luminance() < 0.5f
+    val cardColor = when {
+        isMaterialUi -> scheme.surfaceContainer
+        isDark -> Color(0xFF171718)
+        else -> Color(0xFFFFFFFF)
+    }
+    val pillColor = when {
+        isMaterialUi -> scheme.surfaceContainerHigh
+        isDark -> Color(0xFF222225)
+        else -> Color(0xFFECECF1)
+    }
+    val primaryText = when {
+        isMaterialUi -> scheme.onSurface
+        isDark -> Color(0xFFF4F4F5)
+        else -> Color(0xFF111113)
+    }
+    val secondaryText = when {
+        isMaterialUi -> scheme.onSurfaceVariant
+        isDark -> Color(0xFF98989F)
+        else -> Color(0xFF6C6C73)
+    }
 
     val viewKey = if (showPicker || selectedMode == ListenTogetherServerMode.UNSET) {
         ListenTogetherServerMode.UNSET

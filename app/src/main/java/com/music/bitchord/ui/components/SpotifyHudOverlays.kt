@@ -65,6 +65,7 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,22 +117,37 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val homeScrolled by SpotifyModState.homeScrolled.collectAsStateWithLifecycle()
     val splashLanded by SpotifyModState.splashLanded.collectAsStateWithLifecycle()
     val pullProg by SpotifyModState.searchPullProgress.collectAsStateWithLifecycle()
     val effectiveScrolled = homeScrolled && splashLanded
     val topBarProgress by animateFloatAsState(
         targetValue = if (effectiveScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (isMaterialUi) 260 else 520, easing = FastOutSlowInEasing),
         label = "crispHomeTopBarMorph",
     )
     Box(
         modifier = modifier
+            .then(
+                if (isMaterialUi && topBarProgress > 0.01f) {
+                    Modifier
+                        .fillMaxWidth()
+                        .background(scheme.surfaceContainer.copy(alpha = (topBarProgress * 0.98f).coerceIn(0f, 1f)))
+                } else if (!isMaterialUi && topBarProgress > 0.01f && !com.music.bitchord.ui.components.LocalLiquidGlassEnabled.current) {
+                    Modifier
+                        .fillMaxWidth()
+                        .background(scheme.background.copy(alpha = (topBarProgress * 0.92f).coerceIn(0f, 1f)))
+                } else {
+                    Modifier
+                },
+            )
             .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
-            .padding(start = 18.dp, top = 8.dp),
+            .padding(start = 18.dp, top = 8.dp, bottom = if (isMaterialUi && topBarProgress > 0.01f) 10.dp else 0.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        val logoBlurDp = (topBarProgress * 12f).dp
+        val logoBlurDp = if (isMaterialUi) 0.dp else (topBarProgress * 12f).dp
         val activeBrand by SpotifyModState.brandStyle.collectAsStateWithLifecycle()
         val headerLogoRes = when (activeBrand) {
             com.music.bitchord.ui.BrandStyle.STUDIOS -> R.drawable.ic_brand_notif_studios
@@ -142,7 +158,9 @@ fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
         androidx.compose.foundation.Image(
             painter = painterResource(id = headerLogoRes),
             contentDescription = activeBrand.displayName,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                if (isMaterialUi) scheme.primary else Color.White,
+            ),
             modifier = Modifier
                 .size(40.dp)
                 .onGloballyPositioned { coords ->
@@ -164,13 +182,13 @@ fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
                 },
         )
         if (topBarProgress > 0.01f) {
-            val homeBlurDp = ((1f - topBarProgress) * 12f).dp
+            val homeBlurDp = if (isMaterialUi) 0.dp else ((1f - topBarProgress) * 12f).dp
             Text(
                 text = "Home",
-                fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
-                letterSpacing = (-0.04).em,
-                color = Color.White,
+                fontWeight = if (isMaterialUi) FontWeight.SemiBold else FontWeight.Bold,
+                fontSize = if (isMaterialUi) 26.sp else 30.sp,
+                letterSpacing = if (isMaterialUi) (-0.01).em else (-0.04).em,
+                color = if (isMaterialUi) scheme.onSurface else Color.White,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))

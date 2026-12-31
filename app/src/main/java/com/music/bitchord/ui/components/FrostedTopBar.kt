@@ -188,8 +188,9 @@ fun FrostedTopBar(
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val useFloatingChrome = artworkPageChrome ||
-        (LocalLiquidGlassEnabled.current && isGlassSupported())
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val useFloatingChrome = !isMaterialUi && (artworkPageChrome ||
+        (LocalLiquidGlassEnabled.current && isGlassSupported()))
     val titleAlpha by animateFloatAsState(
         targetValue = if (scrolled() || trailingTitle != null) 1f else 0f,
         animationSpec = tween(220),
@@ -200,21 +201,29 @@ fun FrostedTopBar(
     val dividerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.outline.copy(
             alpha = when {
-                transparentBackdrop -> 0f
+                isMaterialUi && scrolled() -> 0.22f
+                transparentBackdrop || isMaterialUi -> 0f
                 else -> 0.6f
             },
         ),
         animationSpec = tween(220),
         label = "topBarDivider",
     )
+    val m3BarColor by animateColorAsState(
+        targetValue = if (scrolled()) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+        animationSpec = tween(200),
+        label = "m3TopBarColor",
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (reduceDynamicBlur && !transparentBackdrop) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
-                } else Modifier,
+                when {
+                    isMaterialUi -> Modifier.background(m3BarColor)
+                    reduceDynamicBlur && !transparentBackdrop -> Modifier.background(MaterialTheme.colorScheme.surface)
+                    else -> Modifier
+                },
             ),
     ) {
         Box(
