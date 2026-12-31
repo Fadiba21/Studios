@@ -78,10 +78,14 @@ fun SearchField(
                 if (LocalSearchFieldOnSurface.current) {
                     Modifier.fillMaxHeight()
                 } else {
+                    val isM3Search = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
                     // Fixed height prevents the row from growing when text is entered
                     Modifier
-                        .height(46.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                        .height(if (isM3Search) 50.dp else 46.dp)
+                        .background(
+                            color = if (isM3Search) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = if (isM3Search) CircleShape else RoundedCornerShape(11.dp),
+                        )
                 },
             )
             // Asymmetric: the magnifier is a button now and wants a real touch

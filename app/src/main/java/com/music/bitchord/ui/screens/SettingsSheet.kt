@@ -906,7 +906,13 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .padding(top = 6.dp)
                                     .clip(com.music.bitchord.ui.screens.settings.MochyGroupedCardShape)
-                                    .background(if (isAudioQDark) Color(0xFF171718) else Color(0xFFF2F2F7))
+                                    .background(
+                                        when {
+                                            com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                            isAudioQDark -> Color(0xFF171718)
+                                            else -> Color(0xFFF2F2F7)
+                                        },
+                                    )
                                     .border(0.6.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (isAudioQDark) 0.06f else 0.08f), com.music.bitchord.ui.screens.settings.MochyGroupedCardShape),
                             ) {
                                 SettingsRow(
@@ -1367,17 +1373,37 @@ fun SettingsScreen(
                     enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(240)),
                     exit = shrinkVertically(tween(240, easing = FastOutSlowInEasing)) + fadeOut(tween(180)),
                 ) {
-                    val containerBg = if (isSettingsDark) Color(0xFF141418) else MaterialTheme.colorScheme.surfaceVariant
-                    val rowBg = if (isSettingsDark) Color(0xFF1E1E24) else MaterialTheme.colorScheme.background
-                    val selBg = if (isSettingsDark) Color.White else Color.Black
-                    val selFg = if (isSettingsDark) Color.Black else Color.White
-                    val unselFg = MaterialTheme.colorScheme.onSurface
+                    val isM3Style = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+                    val m3StyleScheme = MaterialTheme.colorScheme
+                    val containerBg = when {
+                        isM3Style -> m3StyleScheme.surfaceContainer
+                        isSettingsDark -> Color(0xFF141418)
+                        else -> m3StyleScheme.surfaceVariant
+                    }
+                    val rowBg = when {
+                        isM3Style -> m3StyleScheme.surfaceContainerHigh
+                        isSettingsDark -> Color(0xFF1E1E24)
+                        else -> m3StyleScheme.background
+                    }
+                    val selBg = when {
+                        isM3Style -> m3StyleScheme.primaryContainer
+                        isSettingsDark -> Color.White
+                        else -> Color.Black
+                    }
+                    val selFg = when {
+                        isM3Style -> m3StyleScheme.onPrimaryContainer
+                        isSettingsDark -> Color.Black
+                        else -> Color.White
+                    }
+                    val unselFg = m3StyleScheme.onSurface
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(22.dp))
                             .background(containerBg)
-                            .border(0.8.dp, unselFg.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+                            .then(
+                                if (isM3Style) Modifier else Modifier.border(0.8.dp, unselFg.copy(alpha = 0.10f), RoundedCornerShape(22.dp)),
+                            )
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1420,7 +1446,7 @@ fun SettingsScreen(
                                     Text(
                                         text = styleOpt.subtitle,
                                         fontSize = 12.sp,
-                                        color = if (selected) selFg.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (selected) selFg.copy(alpha = 0.72f) else m3StyleScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1440,8 +1466,16 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .padding(top = 4.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSettingsDark) Color(0xFF25252E) else MaterialTheme.colorScheme.background)
-                                .border(0.7.dp, unselFg.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                                .background(
+                                    when {
+                                        isM3Style -> m3StyleScheme.secondaryContainer
+                                        isSettingsDark -> Color(0xFF25252E)
+                                        else -> m3StyleScheme.background
+                                    },
+                                )
+                                .then(
+                                    if (isM3Style) Modifier else Modifier.border(0.7.dp, unselFg.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                                )
                                 .clickable {
                                     SpotifyModState.openSelectorLockMode.value = false
                                     SpotifyModState.openNowPlayingTrigger.value = System.currentTimeMillis()
@@ -1720,14 +1754,251 @@ fun SettingsScreen(
         ) {
         SearchableSettingsGroup(search, header = if (isSettingsId) "Tema" else "Theme") {
             val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode", "system") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+            val themeSubtitle = when {
+                theme == ThemeMode.MATERIAL && isSettingsId -> "Material You (Android 12+) · Liquid Glass nonaktif otomatis"
+                theme == ThemeMode.MATERIAL -> "Material You (Android 12+) · Liquid Glass turned off automatically"
+                isSettingsId -> "Pilih Dark (Liquid Glass) atau Material UI"
+                else -> "Choose Dark (Liquid Glass) or Material UI"
+            }
+            row(themeTitle, "dark mode", "material ui", "material you") {
+                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle, subtitle = themeSubtitle)
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
+                    selectedIndex = ThemeMode.entries.indexOf(theme).coerceAtLeast(0),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+            AnimatedVisibility(
+                visible = theme == ThemeMode.MATERIAL,
+                enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(240)),
+                exit = shrinkVertically(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(180)),
+            ) {
+                val m3Scheme = MaterialTheme.colorScheme
+                val useDynamic by AppSettings.materialUseDynamic.collectAsStateWithLifecycle()
+                val accentHex by AppSettings.materialAccentHex.collectAsStateWithLifecycle()
+                val styleKey by AppSettings.materialPaletteStyle.collectAsStateWithLifecycle()
+                val amoled by AppSettings.materialAmoledDark.collectAsStateWithLifecycle()
+                val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                val styles = com.music.bitchord.ui.theme.MaterialPaletteStyle.entries
+                val selectedStyleIdx = styles.indexOfFirst { it.key.equals(styleKey, ignoreCase = true) }.coerceAtLeast(0)
+                val panelShape = RoundedCornerShape(24.dp)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
+                        .clip(panelShape)
+                        .background(m3Scheme.surfaceContainer)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Live Material 3 Expressive mini preview card
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(m3Scheme.surfaceContainerHigh)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        com.music.bitchord.ui.components.ContainedExpressiveLoadingIndicator(
+                            containerSize = 42.dp,
+                            indicatorSize = 24.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Pratinjau Material You" else "Material You Preview",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = m3Scheme.onSurface,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (isSettingsId) {
+                                    "Animasi ekspresif aktif · sudut membulat"
+                                } else {
+                                    "Expressive motion active · soft rounded UI"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(m3Scheme.primary)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = styles[selectedStyleIdx].let { if (isSettingsId) it.labelId else it.labelEn },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = m3Scheme.onPrimary,
+                            )
+                        }
+                    }
+
+                    // Dynamic Wallpaper toggle (Android 12+)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(enabled = supportsDynamic) {
+                                AppSettings.setMaterialUseDynamic(!useDynamic)
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Warna Wallpaper Dinamis" else "Dynamic Wallpaper Color",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (supportsDynamic) m3Scheme.onSurface else m3Scheme.onSurface.copy(alpha = 0.5f),
+                            )
+                            Text(
+                                text = when {
+                                    !supportsDynamic && isSettingsId -> "Perlu Android 12+ · memakai warna aksen pilihan"
+                                    !supportsDynamic -> "Requires Android 12+ · using selected accent preset"
+                                    isSettingsId -> "Ambil warna otomatis dari wallpaper sistem"
+                                    else -> "Extract palette automatically from system wallpaper"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = supportsDynamic && useDynamic,
+                            enabled = supportsDynamic,
+                            onCheckedChange = { AppSettings.setMaterialUseDynamic(it) },
+                        )
+                    }
+
+                    // Accent Seed Color Presets
+                    val accentEnabled = !supportsDynamic || !useDynamic
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (isSettingsId) "Warna Aksen" else "Accent Seed Color",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (accentEnabled) m3Scheme.onSurface else m3Scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            com.music.bitchord.ui.theme.MaterialAccentPresets.forEach { preset ->
+                                val isSelected = accentHex.equals(preset.hex, ignoreCase = true)
+                                val scale by androidx.compose.animation.core.animateFloatAsState(
+                                    targetValue = if (isSelected) 1.08f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 420f),
+                                    label = "m3SwatchScale",
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = if (accentEnabled) 1f else 0.4f
+                                        }
+                                        .clip(CircleShape)
+                                        .background(preset.color)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.border(2.5.dp, m3Scheme.onSurface, CircleShape)
+                                            } else {
+                                                Modifier.border(1.dp, m3Scheme.outlineVariant.copy(alpha = 0.45f), CircleShape)
+                                            },
+                                        )
+                                        .clickable(enabled = accentEnabled) {
+                                            AppSettings.setMaterialAccentHex(preset.hex)
+                                            if (supportsDynamic && useDynamic) {
+                                                AppSettings.setMaterialUseDynamic(false)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = preset.label,
+                                            tint = Color(0xFF1A1622),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Palette Style selector
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = if (isSettingsId) "Gaya Palet" else "Palette Style",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (accentEnabled) m3Scheme.onSurface else m3Scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                        com.music.bitchord.ui.components.MaterialYouSegmentedControl(
+                            options = styles.map { if (isSettingsId) it.labelId else it.labelEn },
+                            selectedIndex = selectedStyleIdx,
+                            enabled = accentEnabled,
+                            onSelect = { idx ->
+                                AppSettings.setMaterialPaletteStyle(styles[idx].key)
+                            },
+                        )
+                    }
+
+                    // AMOLED Pure Black toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { AppSettings.setMaterialAmoledDark(!amoled) }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSettingsId) "Hitam Murni AMOLED" else "AMOLED Pure Black",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = m3Scheme.onSurface,
+                            )
+                            Text(
+                                text = if (isSettingsId) {
+                                    "Latar belakang hitam pekat untuk hemat daya layar OLED"
+                                } else {
+                                    "Pure black surface background for OLED displays"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = m3Scheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = amoled,
+                            onCheckedChange = { AppSettings.setMaterialAmoledDark(it) },
+                        )
+                    }
+                }
+            }
             }
         }
         }
@@ -2984,36 +3255,79 @@ fun SettingsScreen(
     } // end scroll Column
     } // end LocalOverscrollFactory(null)
 
+    val rootScrollAlpha by remember(scrollState) {
+        derivedStateOf { (scrollState.value / 72f).coerceIn(0f, 1f) }
+    }
+    if (section == null && rootScrollAlpha > 0.01f) {
+        val scrimBg = MaterialTheme.colorScheme.background
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to scrimBg.copy(alpha = 0.96f * rootScrollAlpha),
+                        0.68f to scrimBg.copy(alpha = 0.85f * rootScrollAlpha),
+                        1f to Color.Transparent,
+                    ),
+                )
+                .statusBarsPadding()
+                .height(14.dp),
+        )
+    }
+
     // Render morphing sub-settings title ON THE SAME LAYER as SettingsSection so it slides seamlessly on back!
     val sectionTitleText = section?.let { stringResource(it.title) }
     if (sectionTitleText != null) {
         val p = mochyCollapse.coerceIn(0f, 1f)
+        val isM3Header = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+        val collapsedBg = if (isM3Header) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.background
+        }
+        val headerShape = remember { RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp) }
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 20.dp),
-            contentAlignment = Alignment.TopStart,
+                .fillMaxWidth(),
         ) {
-            Text(
-                text = sectionTitleText,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            if (p > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(headerShape)
+                        .background(collapsedBg.copy(alpha = (p * 0.98f).coerceIn(0f, 1f)))
+                        .statusBarsPadding()
+                        .height(60.dp),
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .graphicsLayer {
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                        val sc = androidx.compose.ui.util.lerp(1f, 0.64f, p)
-                        scaleX = sc
-                        scaleY = sc
-                        translationX = androidx.compose.ui.util.lerp(0f, 54.dp.toPx(), p)
-                        translationY = androidx.compose.ui.util.lerp(62.dp.toPx(), 12.dp.toPx(), p)
-                    },
-            )
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp),
+                contentAlignment = Alignment.TopStart,
+            ) {
+                Text(
+                    text = sectionTitleText,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            val sc = androidx.compose.ui.util.lerp(1f, 0.64f, p)
+                            scaleX = sc
+                            scaleY = sc
+                            translationX = androidx.compose.ui.util.lerp(0f, 54.dp.toPx(), p)
+                            translationY = androidx.compose.ui.util.lerp(62.dp.toPx(), 10.dp.toPx(), p)
+                        },
+                )
+            }
         }
     }
     } // end outer Box
@@ -3289,9 +3603,8 @@ private fun DownloadQuality.localizedLabel(): String = stringResource(
 @Composable
 private fun ThemeMode.localizedLabel(): String = stringResource(
     when (this) {
-        ThemeMode.SYSTEM -> R.string.system
-        ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
+        ThemeMode.MATERIAL -> R.string.material_ui
     },
 )
 
@@ -3711,12 +4024,21 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val isDark = MaterialTheme.colorScheme.background.let {
+        it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
+    }
     if (header != null) {
         Text(
             text = header,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (MaterialTheme.colorScheme.background.let { it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f }) Color(0xFFAEAEB2) else Color(0xFF6E6E73),
+            fontSize = if (isMaterialUi) 13.5.sp else 14.sp,
+            fontWeight = if (isMaterialUi) FontWeight.SemiBold else FontWeight.Medium,
+            color = when {
+                isMaterialUi -> scheme.primary
+                isDark -> Color(0xFFAEAEB2)
+                else -> Color(0xFF6E6E73)
+            },
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
@@ -3727,16 +4049,26 @@ internal fun SettingsGroup(
     } else {
         Spacer(Modifier.height(topSpacing))
     }
-    val isDark = MaterialTheme.colorScheme.background.let {
-        it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
-    }
+    val groupShape = if (isMaterialUi) RoundedCornerShape(24.dp) else com.music.bitchord.ui.screens.settings.MochyGroupedCardShape
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(com.music.bitchord.ui.screens.settings.MochyGroupedCardShape)
-            .background(if (isDark) Color(0xFF171718) else Color(0xFFF2F2F7))
-            .border(0.6.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.06f else 0.08f), com.music.bitchord.ui.screens.settings.MochyGroupedCardShape),
+            .clip(groupShape)
+            .background(
+                when {
+                    isMaterialUi -> scheme.surfaceContainer
+                    isDark -> Color(0xFF171718)
+                    else -> Color(0xFFF2F2F7)
+                },
+            )
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(
+                    0.6.dp,
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.06f else 0.08f),
+                    groupShape,
+                ),
+            ),
     ) {
         content()
     }
@@ -3756,10 +4088,11 @@ internal fun SettingsGroup(
 
 @Composable
 internal fun RowDivider() {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        color = if (isMaterialUi) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
     )
 }
 
@@ -3815,6 +4148,8 @@ internal fun SettingsRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     var tapPulse by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val resolvedAnimKey = animKey ?: value ?: tapPulse
     Row(
@@ -3840,40 +4175,40 @@ internal fun SettingsRow(
         } else if (iconPainter != null) {
             com.music.bitchord.ui.components.AnimatedSettingsIconBadge(
                 changeKey = resolvedAnimKey,
-                pulseColor = MaterialTheme.colorScheme.onBackground,
+                pulseColor = if (isMaterialUi) scheme.primary else MaterialTheme.colorScheme.onBackground,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(if (isMaterialUi) 36.dp else 32.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFE5E5EA)),
+                        .background(if (isMaterialUi) scheme.primaryContainer else Color(0xFFE5E5EA)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = iconPainter,
                         contentDescription = null,
-                        tint = Color(0xFF1C1C1E),
-                        modifier = Modifier.size(16.dp),
+                        tint = if (isMaterialUi) scheme.onPrimaryContainer else Color(0xFF1C1C1E),
+                        modifier = Modifier.size(if (isMaterialUi) 18.dp else 16.dp),
                     )
                 }
             }
         } else if (icon != null) {
             com.music.bitchord.ui.components.AnimatedSettingsIconBadge(
                 changeKey = resolvedAnimKey,
-                pulseColor = MaterialTheme.colorScheme.onBackground,
+                pulseColor = if (isMaterialUi) scheme.primary else MaterialTheme.colorScheme.onBackground,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(if (isMaterialUi) 36.dp else 32.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFE5E5EA)),
+                        .background(if (isMaterialUi) scheme.primaryContainer else Color(0xFFE5E5EA)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color(0xFF1C1C1E),
-                        modifier = Modifier.size(16.dp),
+                        tint = if (isMaterialUi) scheme.onPrimaryContainer else Color(0xFF1C1C1E),
+                        modifier = Modifier.size(if (isMaterialUi) 18.dp else 16.dp),
                     )
                 }
             }
@@ -3884,8 +4219,8 @@ internal fun SettingsRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    color = if (isMaterialUi) scheme.onSurface else MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
@@ -3912,7 +4247,7 @@ internal fun SettingsRow(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isMaterialUi) scheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Spacer(Modifier.width(4.dp))
@@ -4122,7 +4457,18 @@ internal fun SegmentedControl(
     enabled: Boolean = true,
     disabled: Set<Int> = emptySet(),
 ) {
-    PillSegmentedControl(options, selectedIndex, onSelect, modifier, enabled, disabled)
+    if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+        com.music.bitchord.ui.components.MaterialYouSegmentedControl(
+            options = options,
+            selectedIndex = selectedIndex,
+            onSelect = onSelect,
+            modifier = modifier,
+            enabled = enabled,
+            disabled = disabled,
+        )
+    } else {
+        PillSegmentedControl(options, selectedIndex, onSelect, modifier, enabled, disabled)
+    }
 }
 
 // ---- Pages ------------------------------------------------------------------
@@ -4652,6 +4998,8 @@ private fun MochySettingsViewSwitcher(
         tag.equals("id", ignoreCase = true) || tag.equals("in", ignoreCase = true)
     }
     val fg = MaterialTheme.colorScheme.onSurface
+    val isMaterialUiToggle = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val m3ToggleScheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -4662,7 +5010,13 @@ private fun MochySettingsViewSwitcher(
             modifier = Modifier
                 .size(width = pillWidth, height = pillHeight)
                 .clip(pillShape)
-                .background(if (isDark) Color(0xFF232325) else Color(0xFFE5E5EA)),
+                .background(
+                    when {
+                        isMaterialUiToggle -> m3ToggleScheme.surfaceContainerHighest
+                        isDark -> Color(0xFF232325)
+                        else -> Color(0xFFE5E5EA)
+                    },
+                ),
         ) {
             Box(
                 modifier = Modifier
@@ -4672,7 +5026,13 @@ private fun MochySettingsViewSwitcher(
                         translationX = slideFraction * size.width
                     }
                     .clip(thumbShape)
-                    .background(if (isDark) Color(0xFF3E3E42) else Color.White),
+                    .background(
+                        when {
+                            isMaterialUiToggle -> m3ToggleScheme.primaryContainer
+                            isDark -> Color(0xFF3E3E42)
+                            else -> Color.White
+                        },
+                    ),
             )
             Box(
                 modifier = Modifier
@@ -4729,6 +5089,8 @@ private fun MochyCategoryBubble(
     selected: Boolean = false,
     subtitle: String? = null,
 ) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scaleState = animateFloatAsState(
@@ -4736,17 +5098,24 @@ private fun MochyCategoryBubble(
         animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
         label = "mochyBubbleScale",
     )
-    val isDark = MaterialTheme.colorScheme.background.let {
+    val isDark = scheme.background.let {
         it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
     }
     val bubbleBg = when {
+        isMaterialUi && selected -> scheme.primaryContainer
+        isMaterialUi -> scheme.surfaceContainerHigh
         isDark && selected -> Color(0xFF3A3A3E)
         isDark -> MochyBubbleColor
         selected -> Color(0xFFE5E5EA)
         else -> Color(0xFFF2F2F7)
     }
-    val badgeBg = if (isDark) MochyIconBgColor else Color(0xFFE2E2E8)
-    val fg = MaterialTheme.colorScheme.onSurface
+    val badgeBg = when {
+        isMaterialUi && selected -> scheme.primary
+        isMaterialUi -> scheme.secondaryContainer
+        isDark -> MochyIconBgColor
+        else -> Color(0xFFE2E2E8)
+    }
+    val fg = if (isMaterialUi && selected) scheme.onPrimaryContainer else scheme.onSurface
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -4756,9 +5125,11 @@ private fun MochyCategoryBubble(
                 scaleX = s
                 scaleY = s
             }
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(if (isMaterialUi) 24.dp else 22.dp))
             .background(bubbleBg)
-            .border(0.6.dp, fg.copy(alpha = if (isDark) 0.06f else 0.08f), RoundedCornerShape(22.dp))
+            .then(
+                if (isMaterialUi) Modifier else Modifier.border(0.6.dp, fg.copy(alpha = if (isDark) 0.06f else 0.08f), RoundedCornerShape(22.dp)),
+            )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
@@ -5017,11 +5388,15 @@ private fun SettingsInlineSearchBar(
         focusManager.clearFocus()
     }
 
-    val isDark = MaterialTheme.colorScheme.background.let {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.let {
         it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f < 0.5f
     }
     val pillBackground by androidx.compose.animation.animateColorAsState(
         targetValue = when {
+            isMaterialUi && focused -> scheme.surfaceContainerHighest
+            isMaterialUi -> scheme.surfaceContainerHigh
             isDark && focused -> Color(0xFF1E1E21)
             isDark -> Color(0xFF141416)
             focused -> Color(0xFFE5E5EA)

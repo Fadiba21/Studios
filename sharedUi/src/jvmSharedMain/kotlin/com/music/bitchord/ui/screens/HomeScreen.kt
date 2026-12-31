@@ -618,19 +618,21 @@ private const val LOGO_ASPECT = 730f / 484f
  */
 @Composable
 internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
     Row(
         modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+            .padding(horizontal = PAGE_GUTTER, vertical = if (isMaterialUi) 12.dp else 10.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = if (isMaterialUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                color = if (isMaterialUi) scheme.onSurface else scheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -638,21 +640,38 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 Text(
                     text = displaySubtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         if (onShowAll != null) {
-            Text(
-                text = stringResource(Res.string.show_all),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-            )
+            if (isMaterialUi) {
+                Box(
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .clip(CircleShape)
+                        .background(scheme.secondaryContainer)
+                        .clickable(onClick = onShowAll)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.show_all),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSecondaryContainer,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(Res.string.show_all),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.primary,
+                    modifier = Modifier
+                        .clickable(onClick = onShowAll)
+                        .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                )
+            }
         }
     }
 }
@@ -1395,25 +1414,37 @@ internal fun Ios26PullToSearchContainer(
                         }
                     }
 
+                    val isM3Pill = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+                    val pillScheme = MaterialTheme.colorScheme
+                    val pillInk = if (isM3Pill) pillScheme.onSurface else Color.White
                     val showPillLabel = isHome || pillExpanded || pullActive
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .then(
+                                if (isM3Pill) {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(pillScheme.surfaceContainerHigh.copy(alpha = 0.92f))
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .clickable(
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                                 indication = null,
                             ) { onTriggerSearch() }
                             .padding(
                                 horizontal = if (showPillLabel) (12f + 6f * outlineFraction).dp else 9.dp,
-                                vertical = if (showPillLabel) (4.5f + 2f * outlineFraction).dp else 7.dp,
+                                vertical = if (showPillLabel) (5.5f + 2f * outlineFraction).dp else 7.dp,
                             ),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = "Search",
-                            tint = Color.White,
+                            tint = if (isM3Pill) pillScheme.primary else pillInk,
                             modifier = Modifier
-                                .size(if (showPillLabel) 13.5.dp else 15.dp)
+                                .size(if (showPillLabel) 14.dp else 15.5.dp)
                                 .graphicsLayer { alpha = textAlpha },
                         )
                         AnimatedVisibility(
@@ -1425,7 +1456,7 @@ internal fun Ios26PullToSearchContainer(
                                 Spacer(Modifier.width(5.5.dp))
                                 Text(
                                     text = "Search",
-                                    color = Color.White,
+                                    color = pillInk,
                                     fontSize = 12.5.sp,
                                     fontWeight = if (pullActive || armed) FontWeight.Bold else FontWeight.SemiBold,
                                     letterSpacing = 0.25.sp,
@@ -1436,9 +1467,14 @@ internal fun Ios26PullToSearchContainer(
                     }
                 }
 
-                // Pure white cascading arrows (no green tint)
+                // Pure white (or M3 tonal) cascading arrows with clean gap below pill
                 val arrow2Progress = ((pClamped - 0.20f) / 0.30f).coerceIn(0f, 1f)
                 val arrow3Progress = ((pClamped - 0.50f) / 0.30f).coerceIn(0f, 1f)
+                val arrowTint = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    Color.White
+                }
 
                 AnimatedVisibility(
                     visible = isHome || pillExpanded || pullActive,
@@ -1448,12 +1484,12 @@ internal fun Ios26PullToSearchContainer(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy((-7).dp),
-                    modifier = Modifier.padding(top = (2f + 4f * pClamped).dp),
+                    modifier = Modifier.padding(top = (6f + 4f * pClamped).dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = arrowTint,
                         modifier = Modifier
                             .size(16.dp)
                             .graphicsLayer {
@@ -1469,7 +1505,7 @@ internal fun Ios26PullToSearchContainer(
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = arrowTint,
                             modifier = Modifier
                                 .size(if (pullActive) 17.dp else 16.dp)
                                 .graphicsLayer {

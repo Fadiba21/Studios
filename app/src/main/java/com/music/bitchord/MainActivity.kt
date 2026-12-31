@@ -491,11 +491,9 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
             }
-            val darkTheme = when (theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
+            val darkTheme = true
+            val isMaterialUi = theme == ThemeMode.MATERIAL
+            val effectiveLiquidGlass = liquidGlassEnabled && !isMaterialUi
             val uiScalePct by SparkStreakStore.uiScalePercent.collectAsStateWithLifecycle()
             val fontScalePct by SparkStreakStore.fontScalePercent.collectAsStateWithLifecycle()
             val iosFontIdx by SparkStreakStore.iosFontStyle.collectAsStateWithLifecycle()
@@ -509,7 +507,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
-            BitChordTheme(darkTheme = darkTheme, font = appFont, iosFontIndex = iosFontIdx) {
+            BitChordTheme(darkTheme = darkTheme, materialUi = isMaterialUi, font = appFont, iosFontIndex = iosFontIdx) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -529,7 +527,7 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalLiquidGlassEnabled provides effectiveLiquidGlass,
                     LocalAppBackdrop provides appBackdrop,
                 ) {
                 // The window's width, measured rather than asked for.
@@ -558,7 +556,7 @@ class MainActivity : AppCompatActivity() {
                     animationSpec = spring(dampingRatio = 0.66f, stiffness = 200f),
                     label = "iosHomeEntrance",
                 )
-                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(windowBackground)) {
                     val rootWidth = maxWidth
                     val rootHeight = maxHeight
                     val blurBridgeTrigger by com.music.bitchord.ui.SpotifyModState.onboardingBlurBridgeTrigger.collectAsStateWithLifecycle()
@@ -1087,9 +1085,7 @@ private fun BitChordApp(
         if (reorderTarget?.browseId != detail?.browseId) reorderTarget = null
     }
 
-    SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
-    )
+    SystemBarIcons(dark = false)
     LaunchedEffect(selectedTab, showNowPlaying, detail, route, onboardingVisible) {
         com.music.bitchord.ui.SpotifyModState.isOnMainTab.value =
             !onboardingVisible && !showNowPlaying && detail == null && route == null && selectedTab == TAB_HOME
@@ -4718,12 +4714,15 @@ private fun BitChordApp(
                     animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
                     label = "settingsTopChromeAlpha",
                 )
+                val hideSettingsSectionTopFade = route is AppRoute.SettingsSection
                 TopFadeBlur(
                     hazeState = hazeState,
                     pageColor = chromePageColor,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .graphicsLayer { alpha = topFadeAlpha * settingsTopChromeAlpha },
+                        .graphicsLayer {
+                            alpha = if (hideSettingsSectionTopFade) 0f else topFadeAlpha * settingsTopChromeAlpha
+                        },
                 )
 
                 if (route != AppRoute.Replay) FrostedTopBar(
@@ -5652,8 +5651,16 @@ private fun BitChordApp(
                             if (reduceDynamicBlur || !playerMenuUp) Modifier else Modifier.hazeSource(playerMenuHaze),
                         ),
                     ) {
-                        CompositionLocalProvider(LocalPlayerDock provides activeDock) {
-                            nowPlaying(playerSong)
+                        com.music.bitchord.ui.theme.StudiosDarkSurfaceTheme(
+                            font = AppSettings.appFont.collectAsStateWithLifecycle().value,
+                            iosFontIndex = SparkStreakStore.iosFontStyle.collectAsStateWithLifecycle().value,
+                        ) {
+                            CompositionLocalProvider(
+                                LocalPlayerDock provides activeDock,
+                                LocalLiquidGlassEnabled provides AppSettings.liquidGlass.collectAsStateWithLifecycle().value,
+                            ) {
+                                nowPlaying(playerSong)
+                            }
                         }
                         if (false) {
                         }
@@ -5661,6 +5668,7 @@ private fun BitChordApp(
                     CompositionLocalProvider(
                         LocalAppBackdrop provides livePlayerBackdrop,
                         LocalLiquidGlassIntensity provides { 1f },
+                        LocalLiquidGlassEnabled provides AppSettings.liquidGlass.collectAsStateWithLifecycle().value,
                     ) {
                         IosMenuPopover(
                             item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
@@ -6262,6 +6270,10 @@ private fun BitChordApp(
             enter = fadeIn(tween(260)),
             exit = fadeOut(tween(durationMillis = 680, easing = FastOutSlowInEasing)),
         ) {
+            com.music.bitchord.ui.theme.StudiosDarkSurfaceTheme(
+                font = AppSettings.appFont.collectAsStateWithLifecycle().value,
+                iosFontIndex = SparkStreakStore.iosFontStyle.collectAsStateWithLifecycle().value,
+            ) {
             OnboardingScreen(
                 signedIn = signedIn,
                 initialName = remember {
@@ -6298,6 +6310,7 @@ private fun BitChordApp(
                     }
                 },
             )
+            }
         }
 
         // ---- Browser Sign-In Bottom Sheet for YouTube Music Sync ----
@@ -7692,7 +7705,43 @@ private fun androidx.compose.foundation.layout.BoxScope.MainBottomChromeHost(
         onBarsHeightChanged = { floatingBarsHeight.intValue = it },
         modifier = Modifier.align(Alignment.BottomCenter),
     )
-    if (!isReplayRoute && !isAurisSearchOpen && glassActive) Column(
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    if (!isReplayRoute && !isAurisSearchOpen && isMaterialUi) Column(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .onSizeChanged { floatingBarsHeight.intValue = it.height },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        QueueActionNoticeHost(queueNotice)
+        song?.let { current ->
+            com.music.bitchord.ui.components.MaterialYouMiniPlayer(
+                song = current,
+                isPlaying = isPlaying,
+                isLoading = playPauseBusy,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onExpand = onExpandPlayer,
+                controlsLocked = controlsLocked,
+                onBlockedControl = onBlockedControl,
+                dock = activeDock,
+                pull = pull,
+                modifier = Modifier
+                    .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                    .fillMaxWidth(),
+                autoMixArtwork = miniArtwork,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        com.music.bitchord.ui.components.MaterialYouNavigationBar(
+            tabs = tabs,
+            selectedIndex = if (tabs.isEmpty()) 0 else selectedTab.coerceIn(0, tabs.lastIndex),
+            onTabSelected = onSelectTab,
+            onActiveTabTap = onActiveTabTap,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    } else if (!isReplayRoute && !isAurisSearchOpen && glassActive) Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .widthIn(max = FLOATING_BAR_MAX_WIDTH)

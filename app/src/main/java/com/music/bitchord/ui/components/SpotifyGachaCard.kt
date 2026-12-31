@@ -477,6 +477,23 @@ fun SpotifyHomeMochyHero(
             }
             }
         }
+        if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+            val m3Bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.42f to m3Bg.copy(alpha = 0.45f),
+                            0.78f to m3Bg.copy(alpha = 0.88f),
+                            1.0f to m3Bg,
+                        ),
+                    ),
+            )
+        }
         if (isV2) {
             val activeIdx = pagerState.currentPage.mod(pages.size) + 1
             Box(
@@ -636,11 +653,18 @@ private fun MochyAnimatedRewrapHeroPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.55f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.92f),
-                        ),
+                        run {
+                            val endCol = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                                androidx.compose.material3.MaterialTheme.colorScheme.background
+                            } else {
+                                Color.Black
+                            }
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.25f),
+                                0.52f to Color.Transparent,
+                                1f to endCol.copy(alpha = 0.96f),
+                            )
+                        },
                     ),
             )
 
@@ -725,16 +749,21 @@ private fun MochySpotlightHeroPage(
                 .background(Color(0xFF141418))
                 .clickable(onClick = ::triggerAction),
         )
+        val heroFadeEnd = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+            androidx.compose.material3.MaterialTheme.colorScheme.background
+        } else {
+            Color.Black
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.52f),
-                        0.26f to Color.Transparent,
-                        0.60f to Color.Black.copy(alpha = 0.65f),
-                        0.86f to Color.Black.copy(alpha = 0.92f),
-                        1.0f to Color.Black,
+                        0.0f to Color.Black.copy(alpha = 0.50f),
+                        0.28f to Color.Transparent,
+                        0.56f to heroFadeEnd.copy(alpha = 0.52f),
+                        0.80f to heroFadeEnd.copy(alpha = 0.90f),
+                        1.0f to heroFadeEnd,
                     ),
                 ),
         )
@@ -886,9 +915,16 @@ private fun MochyFullGachaHeroPage(
                 .fillMaxSize()
                 .pageMediaDrift(pageOffset)
                 .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF2B352D), Color(0xFF171A19), Color.Black),
-                    ),
+                    run {
+                        val endCol = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                            androidx.compose.material3.MaterialTheme.colorScheme.background
+                        } else {
+                            Color.Black
+                        }
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF2B352D), Color(0xFF171A19), endCol),
+                        )
+                    },
                 ),
         ) {
             Canvas(
@@ -966,12 +1002,17 @@ private fun MochyFullGachaHeroPage(
                 }
             }
 
+            val gachaFadeEnd = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                androidx.compose.material3.MaterialTheme.colorScheme.background
+            } else {
+                Color.Black
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
                     .align(Alignment.BottomCenter)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, gachaFadeEnd))),
             )
         }
 
@@ -1088,9 +1129,16 @@ private fun MochyRecapHeroPage(
                 .fillMaxSize()
                 .pageMediaDrift(pageOffset)
                 .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF0E3A24), Color(0xFF101815), Color.Black),
-                    ),
+                    run {
+                        val endCol = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+                            androidx.compose.material3.MaterialTheme.colorScheme.background
+                        } else {
+                            Color.Black
+                        }
+                        Brush.linearGradient(
+                            listOf(Color(0xFF0E3A24), Color(0xFF101815), endCol),
+                        )
+                    },
                 )
                 .clickable(onClick = onOpenRecap),
         ) {
@@ -1234,13 +1282,22 @@ private fun MochyListenTogetherHeroPage(
     }
 
     PageWipe(pageOffset = pageOffset, curve = wipeCurve, blur = edgeBlur) {
+        val m3HeroBg = if (com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current) {
+            androidx.compose.material3.MaterialTheme.colorScheme.background
+        } else {
+            null
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pageMediaDrift(pageOffset)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF111216), Color(0xFF09090C), Color(0xFF050507)),
+                        listOf(
+                            Color(0xFF111216),
+                            if (m3HeroBg != null) m3HeroBg.copy(alpha = 0.86f) else Color(0xFF09090C),
+                            m3HeroBg ?: Color(0xFF050507),
+                        ),
                     ),
                 )
 
@@ -1271,7 +1328,10 @@ private fun MochyListenTogetherHeroPage(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF0C0C0E).copy(alpha = 0.55f), Color(0xFF060607).copy(alpha = 0.94f)),
+                                        listOf(
+                                            (m3HeroBg ?: Color(0xFF0C0C0E)).copy(alpha = 0.55f),
+                                            (m3HeroBg ?: Color(0xFF060607)).copy(alpha = 0.94f),
+                                        ),
                                     ),
                                 ),
                         )
@@ -1327,7 +1387,7 @@ private fun MochyListenTogetherHeroPage(
                                     listOf(
                                         Color.Transparent,
                                         Color.Transparent,
-                                        Color.Black.copy(alpha = 0.72f),
+                                        (m3HeroBg ?: Color.Black).copy(alpha = if (m3HeroBg != null) 0.90f else 0.72f),
                                     ),
                                 ),
                             ),

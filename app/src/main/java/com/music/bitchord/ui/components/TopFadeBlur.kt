@@ -88,10 +88,10 @@ fun TopFadeBlur(
     val fadeBrush = androidx.compose.runtime.remember(pageColor) {
         Brush.verticalGradient(
             colorStops = arrayOf(
-                0.00f to pageColor.copy(alpha = 0.98f),
-                0.28f to pageColor.copy(alpha = 0.90f),
-                0.55f to pageColor.copy(alpha = 0.58f),
-                0.78f to pageColor.copy(alpha = 0.22f),
+                0.00f to pageColor.copy(alpha = 1.00f),
+                0.42f to pageColor.copy(alpha = 0.98f),
+                0.62f to pageColor.copy(alpha = 0.80f),
+                0.80f to pageColor.copy(alpha = 0.34f),
                 1.00f to pageColor.copy(alpha = 0.00f),
             ),
         )

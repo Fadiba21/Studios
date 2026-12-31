@@ -17,13 +17,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlin.math.sin
 
 /**
- * Fluid vector animations for the 4 main navigation tabs (Home, Explore, Radio, Library).
- * Strictly event-driven via Animatable on click/selection -> ZERO steady-state frame overhead.
+ * Optimized single-Animatable vector transitions for the 4 main navigation tabs
+ * (Home, Explore, Radio, Library). Runs strictly on the GPU graphicsLayer with ZERO
+ * steady-state overhead, zero multi-coroutine churn, and zero recomposition during travel.
  */
 @Composable
 fun AnimatedNavTabIcon(
@@ -36,57 +39,22 @@ fun AnimatedNavTabIcon(
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
 ) {
-    val popScale = remember { Animatable(1f) }
-    val spinDeg = remember { Animatable(0f) }
-    val liftDp = remember { Animatable(0f) }
+    val pulse = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    val maxLiftPx = remember(density) { with(density) { 3.2.dp.toPx() } }
+    val initialized = remember { booleanArrayOf(false) }
 
     LaunchedEffect(selected, tapTrigger) {
+        if (!initialized[0]) {
+            initialized[0] = true
+            return@LaunchedEffect
+        }
         if (!selected) return@LaunchedEffect
-        if (tapTrigger == 0) return@LaunchedEffect
-        launch {
-            popScale.snapTo(0.84f)
-            popScale.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 480f))
-        }
-        when (tabIndex) {
-            0 -> {
-                // Home: gentle house hop
-                launch {
-                    liftDp.snapTo(-4.0f)
-                    liftDp.animateTo(0f, spring(dampingRatio = 0.50f, stiffness = 440f))
-                }
-            }
-            1 -> {
-                // Explore: crisp compass half-turn sweep
-                launch {
-                    spinDeg.snapTo(0f)
-                    spinDeg.animateTo(180f, spring(dampingRatio = 0.66f, stiffness = 320f))
-                    spinDeg.snapTo(0f)
-                }
-            }
-            2 -> {
-                // Radio: sleek in-bounds broadcast tilt + micro lift (no messy outer circles)
-                launch {
-                    spinDeg.snapTo(-11f)
-                    spinDeg.animateTo(7f, spring(dampingRatio = 0.62f, stiffness = 520f))
-                    spinDeg.animateTo(0f, spring(dampingRatio = 0.52f, stiffness = 400f))
-                }
-                launch {
-                    liftDp.snapTo(-3.2f)
-                    liftDp.animateTo(0f, spring(dampingRatio = 0.52f, stiffness = 440f))
-                }
-            }
-            else -> {
-                // Library: shelf fan tilt & lift
-                launch {
-                    spinDeg.snapTo(-12f)
-                    spinDeg.animateTo(0f, spring(dampingRatio = 0.50f, stiffness = 420f))
-                }
-                launch {
-                    liftDp.snapTo(-2.4f)
-                    liftDp.animateTo(0f, spring(dampingRatio = 0.56f, stiffness = 460f))
-                }
-            }
-        }
+        pulse.snapTo(1f)
+        pulse.animateTo(
+            targetValue = 0f,
+            animationSpec = spring(dampingRatio = 0.56f, stiffness = 420f),
+        )
     }
 
     Box(
@@ -100,11 +68,24 @@ fun AnimatedNavTabIcon(
             modifier = Modifier
                 .size(size)
                 .graphicsLayer {
-                    val s = popScale.value
-                    scaleX = s
-                    scaleY = s
-                    rotationZ = spinDeg.value
-                    translationY = liftDp.value.dp.toPx()
+                    val p = pulse.value
+                    if (p > 0.001f || p < -0.001f) {
+                        val s = 1f - 0.14f * p
+                        scaleX = s
+                        scaleY = s
+                        when (tabIndex) {
+                            0 -> translationY = -maxLiftPx * p
+                            1 -> rotationZ = p * 28f
+                            2 -> {
+                                rotationZ = sin(p * kotlin.math.PI).toFloat() * 11f
+                                translationY = -maxLiftPx * 0.65f * p
+                            }
+                            else -> {
+                                rotationZ = -p * 10f
+                                translationY = -maxLiftPx * 0.55f * p
+                            }
+                        }
+                    }
                 },
         )
     }

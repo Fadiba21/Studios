@@ -1,12 +1,12 @@
 package com.music.bitchord.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -23,7 +23,7 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
-private val DarkColors = darkColorScheme(
+val StudiosDarkColors = darkColorScheme(
     primary = Color.White,
     onPrimary = Color.Black,
     background = Color.Black,
@@ -33,18 +33,6 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF1C1C1E),
     onSurfaceVariant = Color(0xFF8E8E93),
     outline = Color(0xFF2C2C2E),
-)
-
-private val LightColors = lightColorScheme(
-    primary = Color.Black,
-    onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
 )
 
 /**
@@ -148,26 +136,66 @@ private val RoundedIosTypography = BitChordTypography.copy(
     bodyMedium = BitChordTypography.bodyMedium.copy(letterSpacing = 0.35.sp),
 )
 
+private val MaterialYouTypography = Typography(
+    displayLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.25).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 28.sp, lineHeight = 36.sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 24.sp, lineHeight = 32.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 20.sp, lineHeight = 28.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W500, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.W500, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W500, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp),
+)
+
 @Composable
 fun BitChordTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
+    materialUi: Boolean = false,
     font: AppFont = AppFont.DEFAULT,
     iosFontIndex: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    val selectedTypography = when (iosFontIndex) {
-        1 -> LegacyTypography
-        2 -> RoundedIosTypography
-        3 -> BitChordTypography.withFamily(FontFamily.Serif)
-        4 -> BitChordTypography.withFamily(FontFamily.Monospace)
-        else -> when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
+    val selectedTypography = if (materialUi) {
+        MaterialYouTypography
+    } else {
+        when (iosFontIndex) {
+            1 -> LegacyTypography
+            2 -> RoundedIosTypography
+            3 -> BitChordTypography.withFamily(FontFamily.Serif)
+            4 -> BitChordTypography.withFamily(FontFamily.Monospace)
+            else -> when (font) {
+                AppFont.DEFAULT -> BitChordTypography
+                AppFont.LEGACY -> LegacyTypography
+            }
         }
     }
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = selectedTypography,
+    val colorScheme = if (materialUi) rememberMaterialYouColorScheme() else StudiosDarkColors
+    val shapes = if (materialUi) MaterialYouShapes else Shapes()
+    CompositionLocalProvider(LocalMaterialUiEnabled provides materialUi) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = selectedTypography,
+            shapes = shapes,
+            content = content,
+        )
+    }
+}
+
+/** Keeps untouched surfaces (Media Player & Onboarding) on the original dark monochrome theme. */
+@Composable
+fun StudiosDarkSurfaceTheme(
+    font: AppFont = AppFont.DEFAULT,
+    iosFontIndex: Int = 0,
+    content: @Composable () -> Unit,
+) {
+    BitChordTheme(
+        darkTheme = true,
+        materialUi = false,
+        font = font,
+        iosFontIndex = iosFontIndex,
         content = content,
     )
 }

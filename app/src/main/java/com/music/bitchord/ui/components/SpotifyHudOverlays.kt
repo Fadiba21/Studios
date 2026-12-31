@@ -65,6 +65,7 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,22 +117,39 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val homeScrolled by SpotifyModState.homeScrolled.collectAsStateWithLifecycle()
     val splashLanded by SpotifyModState.splashLanded.collectAsStateWithLifecycle()
     val pullProg by SpotifyModState.searchPullProgress.collectAsStateWithLifecycle()
     val effectiveScrolled = homeScrolled && splashLanded
     val topBarProgress by animateFloatAsState(
         targetValue = if (effectiveScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (isMaterialUi) 260 else 520, easing = FastOutSlowInEasing),
         label = "crispHomeTopBarMorph",
     )
     Box(
         modifier = modifier
+            .then(
+                if (isMaterialUi && topBarProgress > 0.01f) {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                        .background(scheme.surfaceContainer.copy(alpha = (topBarProgress * 0.98f).coerceIn(0f, 1f)))
+                } else if (!isMaterialUi && topBarProgress > 0.01f && !com.music.bitchord.ui.components.LocalLiquidGlassEnabled.current) {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                        .background(scheme.background.copy(alpha = (topBarProgress * 0.94f).coerceIn(0f, 1f)))
+                } else {
+                    Modifier
+                },
+            )
             .windowInsetsPadding(com.music.bitchord.ui.theme.stableStatusBarInsets())
-            .padding(start = 18.dp, top = 8.dp),
+            .padding(start = 18.dp, top = 8.dp, bottom = if (topBarProgress > 0.01f) 10.dp else 0.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        val logoBlurDp = (topBarProgress * 12f).dp
+        val logoBlurDp = if (isMaterialUi) 0.dp else (topBarProgress * 12f).dp
         val activeBrand by SpotifyModState.brandStyle.collectAsStateWithLifecycle()
         val headerLogoRes = when (activeBrand) {
             com.music.bitchord.ui.BrandStyle.STUDIOS -> R.drawable.ic_brand_notif_studios
@@ -142,7 +160,9 @@ fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
         androidx.compose.foundation.Image(
             painter = painterResource(id = headerLogoRes),
             contentDescription = activeBrand.displayName,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                if (isMaterialUi) scheme.primary else Color.White,
+            ),
             modifier = Modifier
                 .size(40.dp)
                 .onGloballyPositioned { coords ->
@@ -164,13 +184,13 @@ fun CrispHomeLogoHeader(modifier: Modifier = Modifier) {
                 },
         )
         if (topBarProgress > 0.01f) {
-            val homeBlurDp = ((1f - topBarProgress) * 12f).dp
+            val homeBlurDp = if (isMaterialUi) 0.dp else ((1f - topBarProgress) * 12f).dp
             Text(
                 text = "Home",
-                fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
-                letterSpacing = (-0.04).em,
-                color = Color.White,
+                fontWeight = if (isMaterialUi) FontWeight.SemiBold else FontWeight.Bold,
+                fontSize = if (isMaterialUi) 26.sp else 30.sp,
+                letterSpacing = if (isMaterialUi) (-0.01).em else (-0.04).em,
+                color = if (isMaterialUi) scheme.onSurface else Color.White,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
@@ -718,6 +738,11 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                 alpha = AppleInEasing.transform(pClamped)
             },
         ) {
+        val isMaterialUiHud = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+        val hudScheme = MaterialTheme.colorScheme
+        val hudFg = if (isMaterialUiHud) hudScheme.onSurface else Color.White
+        val hudMuted = if (isMaterialUiHud) hudScheme.onSurfaceVariant else Color.White.copy(alpha = 0.68f)
+        val hudAccent = if (isMaterialUiHud) hudScheme.primary else Color.White
         Box(
             modifier = Modifier
                 .then(
@@ -747,15 +772,18 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                 .width(pillW)
                 .height(pillH)
                 .then(
-                    if (isGlassSupported()) {
-                        Modifier
+                    when {
+                        isMaterialUiHud -> Modifier
+                            .clip(CircleShape)
+                            .background(hudScheme.surfaceContainerHigh)
+                            .border(0.9.dp, hudScheme.outlineVariant.copy(alpha = 0.42f), CircleShape)
+                        isGlassSupported() -> Modifier
                             .liquidGlass(
                                 shape = CircleShape,
                                 surfaceTint = Color.White.copy(alpha = 0.11f),
                             )
                             .border(0.65.dp, Color.White.copy(alpha = 0.24f), CircleShape)
-                    } else {
-                        Modifier
+                        else -> Modifier
                             .clip(CircleShape)
                             .background(Color(0xFF282A30).copy(alpha = 0.62f))
                             .border(0.65.dp, Color.White.copy(alpha = 0.22f), CircleShape)
@@ -832,6 +860,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         InstagramWhiteGlyph(
+                            color = hudFg,
                             modifier = Modifier
                                 .size(19.dp)
                                 .graphicsLayer {
@@ -842,7 +871,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         androidx.compose.foundation.layout.Spacer(Modifier.width(9.dp))
                         Text(
                             text = ig.handle,
-                            color = Color.White,
+                            color = hudFg,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -861,7 +890,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Icon(
                             imageVector = Icons.Rounded.Headphones,
                             contentDescription = "Wired Headphones",
-                            tint = Color.White,
+                            tint = hudAccent,
                             modifier = Modifier
                                 .size(21.dp)
                                 .graphicsLayer {
@@ -872,7 +901,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Headphones",
-                                color = Color.White,
+                                color = hudFg,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -880,7 +909,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             )
                             Text(
                                 text = if (jack.connected) "Connected" else "Disconnected",
-                                color = if (jack.connected) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.60f),
+                                color = if (jack.connected) Color(0xFF4ADE80) else hudMuted,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
@@ -890,7 +919,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (jack.connected) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.35f)),
+                                .background(if (jack.connected) Color(0xFF4ADE80) else hudMuted.copy(alpha = 0.45f)),
                         )
                     }
                 } else if (activeLowBatt != null) {
@@ -905,7 +934,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Icon(
                             imageVector = Icons.Rounded.Headphones,
                             contentDescription = "TWS Low Battery",
-                            tint = Color.White,
+                            tint = hudFg,
                             modifier = Modifier
                                 .size(21.dp)
                                 .graphicsLayer {
@@ -920,7 +949,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             ) {
                                 Text(
                                     text = "Battery Low",
-                                    color = Color.White,
+                                    color = hudFg,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -929,7 +958,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             }
                             Text(
                                 text = lb.deviceName.ifBlank { "Bluetooth Device" },
-                                color = Color.White.copy(alpha = 0.68f),
+                                color = hudMuted,
                                 fontSize = 10.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -947,6 +976,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         ListeningWaveIndicator(
+                            color = hudAccent,
                             modifier = Modifier
                                 .size(width = 22.dp, height = 16.dp)
                                 .graphicsLayer {
@@ -957,7 +987,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
                         Text(
                             text = "Listening • ${listening.memberCount}",
-                            color = Color.White,
+                            color = hudFg,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -976,7 +1006,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Icon(
                             imageVector = Icons.Rounded.Download,
                             contentDescription = "Update available",
-                            tint = Color.White,
+                            tint = hudAccent,
                             modifier = Modifier
                                 .size(21.dp)
                                 .graphicsLayer {
@@ -987,7 +1017,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Update v${upd.version}",
-                                color = Color.White,
+                                color = hudFg,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -995,7 +1025,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             )
                             Text(
                                 text = "New Studios release",
-                                color = Color.White.copy(alpha = 0.68f),
+                                color = hudMuted,
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1004,8 +1034,10 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.22f))
-                                .border(0.6.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                .background(if (isMaterialUiHud) hudScheme.primaryContainer else Color.White.copy(alpha = 0.22f))
+                                .then(
+                                    if (isMaterialUiHud) Modifier else Modifier.border(0.6.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                                )
                                 .clickable {
                                     runCatching {
                                         val intent = android.content.Intent(
@@ -1024,12 +1056,12 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             Icon(
                                 imageVector = Icons.Rounded.Tag,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = if (isMaterialUiHud) hudScheme.onPrimaryContainer else Color.White,
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
                                 text = "Update",
-                                color = Color.White,
+                                color = if (isMaterialUiHud) hudScheme.onPrimaryContainer else Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -1063,7 +1095,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (hasBatteryRing) {
-                                    // iOS Duo Circular White Battery Ring (0-100% starting at top-center -90 deg, no % text!)
+                                    // Circular Battery Ring (0-100% starting at top-center -90 deg)
                                     val sweep = batteryRingAnim.value.coerceIn(0f, 1f) * 360f
                                     Canvas(modifier = Modifier.size(34.dp)) {
                                         val strokeW = 2.4.dp.toPx()
@@ -1071,7 +1103,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                         val arcSize = Size(size.width - strokeW, size.height - strokeW)
                                         val topLeft = Offset(inset, inset)
                                         drawArc(
-                                            color = Color.White.copy(alpha = 0.16f),
+                                            color = if (isMaterialUiHud) hudScheme.surfaceContainerHighest else Color.White.copy(alpha = 0.16f),
                                             startAngle = -90f,
                                             sweepAngle = 360f,
                                             useCenter = false,
@@ -1081,7 +1113,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                         )
                                         if (sweep > 0.5f) {
                                             drawArc(
-                                                color = Color.White,
+                                                color = hudAccent,
                                                 startAngle = -90f,
                                                 sweepAngle = sweep,
                                                 useCenter = false,
@@ -1096,20 +1128,26 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                         modifier = Modifier
                                             .size(30.dp)
                                             .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = if (banner.isDisconnected) 0.10f else 0.14f)),
+                                            .background(
+                                                if (isMaterialUiHud) {
+                                                    if (banner.isDisconnected) hudScheme.surfaceContainerHighest else hudScheme.secondaryContainer
+                                                } else {
+                                                    Color.White.copy(alpha = if (banner.isDisconnected) 0.10f else 0.14f)
+                                                },
+                                            ),
                                     )
                                 }
                                 Icon(
                                     imageVector = iconForFormString(banner.form, banner.isDisconnected),
                                     contentDescription = banner.deviceName,
-                                    tint = if (banner.isDisconnected) Color.White.copy(alpha = 0.88f) else Color.White,
+                                    tint = if (banner.isDisconnected) hudMuted else hudFg,
                                     modifier = Modifier.size(16.5.dp),
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = banner.deviceName,
-                                    color = Color.White,
+                                    color = hudFg,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1117,7 +1155,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                 )
                                 Text(
                                     text = banner.subtitle,
-                                    color = Color.White.copy(alpha = if (banner.isDisconnected) 0.62f else 0.74f),
+                                    color = hudMuted,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
@@ -1166,7 +1204,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                             val arcSize = Size(size.width - strokeW, size.height - strokeW)
                                             val topLeft = Offset(inset, inset)
                                             drawArc(
-                                                color = Color.White.copy(alpha = 0.16f),
+                                                color = if (isMaterialUiHud) hudScheme.surfaceContainerHighest else Color.White.copy(alpha = 0.16f),
                                                 startAngle = -90f,
                                                 sweepAngle = 360f,
                                                 useCenter = false,
@@ -1176,7 +1214,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                             )
                                             if (sweep > 0.5f) {
                                                 drawArc(
-                                                    color = Color.White,
+                                                    color = hudAccent,
                                                     startAngle = -90f,
                                                     sweepAngle = sweep,
                                                     useCenter = false,
@@ -1200,7 +1238,7 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                                         Icon(
                                             imageVector = audioDeviceIcon(devKind, devForm, smoothVol),
                                             contentDescription = "Switch Audio Output",
-                                            tint = Color.White,
+                                            tint = hudAccent,
                                             modifier = Modifier.size(if (showVolBtRing) 15.dp else 19.dp),
                                         )
                                     }
@@ -1210,16 +1248,16 @@ fun MacOsVolumeHudOverlay(modifier: Modifier = Modifier) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(if (slimMode) 6.dp else 7.dp)
+                                    .height(if (isMaterialUiHud && !slimMode) 9.dp else if (slimMode) 6.dp else 7.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.24f)),
+                                    .background(if (isMaterialUiHud) hudScheme.surfaceContainerHighest else Color.White.copy(alpha = 0.24f)),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
                                         .fillMaxWidth(smoothVol.coerceIn(0f, 1f))
                                         .clip(CircleShape)
-                                        .background(Color.White),
+                                        .background(hudAccent),
                                 )
                             }
                         }
@@ -1264,7 +1302,10 @@ internal fun readConnectedBtBattery(context: Context, deviceName: String): Int {
  * Modern minimalist 4-bar rounded audio wave animation for the Liquid Glass Listening Room pill.
  */
 @Composable
-private fun ListeningWaveIndicator(modifier: Modifier = Modifier) {
+private fun ListeningWaveIndicator(
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+) {
     val infinite = rememberInfiniteTransition(label = "listeningWave")
     val phase by infinite.animateFloat(
         initialValue = 0f,
@@ -1290,7 +1331,7 @@ private fun ListeningWaveIndicator(modifier: Modifier = Modifier) {
             val x = i * (barW + gap)
             val y = (size.height - h) * 0.5f
             drawRoundRect(
-                color = Color.White,
+                color = color,
                 topLeft = Offset(x, y),
                 size = Size(barW, h),
                 cornerRadius = radius,
@@ -1301,27 +1342,30 @@ private fun ListeningWaveIndicator(modifier: Modifier = Modifier) {
 
 
 @Composable
-private fun InstagramWhiteGlyph(modifier: Modifier = Modifier) {
+private fun InstagramWhiteGlyph(
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+) {
     androidx.compose.foundation.Canvas(modifier = modifier) {
         val strokeW = size.minDimension * 0.105f
         val corner = size.minDimension * 0.27f
         val inset = strokeW * 0.6f
         val rectSize = androidx.compose.ui.geometry.Size(size.width - inset * 2f, size.height - inset * 2f)
         drawRoundRect(
-            color = Color.White,
+            color = color,
             topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
             size = rectSize,
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner, corner),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeW),
         )
         drawCircle(
-            color = Color.White,
+            color = color,
             radius = size.minDimension * 0.23f,
             center = center,
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeW),
         )
         drawCircle(
-            color = Color.White,
+            color = color,
             radius = size.minDimension * 0.068f,
             center = androidx.compose.ui.geometry.Offset(size.width * 0.74f, size.height * 0.26f),
         )

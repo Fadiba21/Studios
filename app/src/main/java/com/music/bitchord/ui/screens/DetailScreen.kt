@@ -1732,17 +1732,25 @@ private fun ActionPill(
 ) {
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val scheme = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
-    val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
+    val content = when {
+        isMaterialUi && filled -> scheme.onPrimary
+        isMaterialUi -> scheme.onSecondaryContainer
+        filled -> Color.Black
+        else -> scheme.onSurface
+    }
     Row(
         modifier = modifier
             .height(size)
             .clip(CircleShape)
             .then(
-                if (filled) {
-                    Modifier.background(Color.White)
-                } else {
-                    Modifier
+                when {
+                    isMaterialUi && filled -> Modifier.background(scheme.primary)
+                    isMaterialUi -> Modifier.background(scheme.secondaryContainer, CircleShape)
+                    filled -> Modifier.background(Color.White)
+                    else -> Modifier
                         .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
                         .liquidGlassRim(CircleShape)
                         .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)

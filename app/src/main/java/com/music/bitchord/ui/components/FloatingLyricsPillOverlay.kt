@@ -171,6 +171,11 @@ fun FloatingLyricsPillOverlay(
     val topPad = 6.dp + (48.dp - 6.dp) * pClamped
     val innerViewportPx = with(density) { (animatedTargetW - 30.dp).toPx().coerceAtLeast(1f) }
 
+    val isMaterialUi = com.music.bitchord.ui.theme.LocalMaterialUiEnabled.current
+    val m3Scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val effectiveInk = if (isMaterialUi) m3Scheme.onSurface else brightInk
+    val effectiveBorder = if (isMaterialUi) m3Scheme.outlineVariant.copy(alpha = 0.35f) else borderColor
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -189,15 +194,18 @@ fun FloatingLyricsPillOverlay(
                 .width(pillW)
                 .height(pillH)
                 .then(
-                    if (isGlassSupported()) {
-                        Modifier
+                    when {
+                        isMaterialUi -> Modifier
+                            .clip(CircleShape)
+                            .background(m3Scheme.surfaceContainerHigh)
+                            .border(0.8.dp, effectiveBorder, CircleShape)
+                        isGlassSupported() -> Modifier
                             .liquidGlass(
                                 shape = CircleShape,
                                 surfaceTint = glassTint,
                             )
                             .border(0.65.dp, borderColor, CircleShape)
-                    } else {
-                        Modifier
+                        else -> Modifier
                             .clip(CircleShape)
                             .background(fallbackBg)
                             .border(0.65.dp, borderColor, CircleShape)
@@ -234,7 +242,7 @@ fun FloatingLyricsPillOverlay(
                 if (line == null || line.isGap || line.text.isBlank()) {
                     MochyInterludeDots(
                         isPlaying = isPlaying,
-                        color = brightInk.copy(alpha = 0.85f),
+                        color = effectiveInk.copy(alpha = 0.85f),
                         dotSize = 6.dp,
                         gap = 5.dp,
                     )
@@ -252,14 +260,15 @@ fun FloatingLyricsPillOverlay(
                             .clipToBounds(),
                         contentAlignment = if (isOverflowing) Alignment.CenterStart else Alignment.Center,
                     ) {
+                        val effectiveDimInk = if (isMaterialUi) m3Scheme.onSurfaceVariant.copy(alpha = 0.52f) else dimInk
                         MochyProgressiveLyricText(
                             line = line,
                             nextLineStartMs = nextStartMs,
                             positionMsProvider = {
                                 if (isSynced) livePosMs.longValue else nextStartMs
                             },
-                            brightColor = brightInk,
-                            dimColor = dimInk,
+                            brightColor = effectiveInk,
+                            dimColor = effectiveDimInk,
                             style = lyricStyle,
                             maxLines = 1,
                             softWrap = false,
